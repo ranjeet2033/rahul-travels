@@ -142,8 +142,9 @@ if ($page === 'admin') {
 <main id="main">
 <?php switch ($page): case '': ?>
     <section class="hero">
+        <div class="hero-bg" aria-hidden="true"></div>
         <div class="wrap hero-layout">
-            <div class="hero-content">
+            <div class="hero-content hero-enter">
                 <p class="eyebrow">Jammu &amp; Kashmir · Established <?= h($siteMeta['established']) ?></p>
                 <h1>Tourist Trade<br>Interest Guild</h1>
                 <p class="hero-copy"><?= h($siteMeta['tagline']) ?></p>
@@ -152,9 +153,9 @@ if ($page === 'admin') {
                     <a class="button secondary" href="<?= h(pageUrl($siteRoot, 'about')) ?>">About the guild</a>
                 </div>
             </div>
-            <aside class="hero-emblem" aria-label="Guild credential summary">
+            <aside class="hero-emblem hero-enter hero-enter-delay" aria-label="Guild credential summary">
                 <div class="emblem-head">
-                    <img src="<?= h($assetBase) ?>ttig-logo.jpg" alt="TTIG Crest" width="64" height="58">
+                    <img src="<?= h($assetBase) ?>ttig-logo.jpg" alt="TTIG Crest" width="58" height="52">
                     <div>
                         <p class="emblem-kicker">Official Trade Guild</p>
                         <strong><?= h($siteMeta['website']) ?></strong>
@@ -163,7 +164,7 @@ if ($page === 'admin') {
                 <p class="emblem-quote">“<?= h($siteMeta['formMotto']) ?>”</p>
                 <div class="emblem-meta">
                     <span>Boulevard Road, Srinagar</span>
-                    <a href="<?= h($application) ?>" download>Download Form ↗</a>
+                    <a href="<?= h($application) ?>" download>Form PDF ↗</a>
                 </div>
             </aside>
         </div>
@@ -171,8 +172,8 @@ if ($page === 'admin') {
 
     <section class="stats-bar" aria-label="Key guild facts">
         <div class="wrap stats-grid">
-            <?php foreach ($highlights as $item): ?>
-                <div class="stat-item">
+            <?php foreach ($highlights as $idx => $item): ?>
+                <div class="stat-item" data-reveal style="--d:<?= $idx * 60 ?>ms">
                     <strong><?= h($item['value']) ?></strong>
                     <span><?= h($item['label']) ?></span>
                 </div>
@@ -181,11 +182,11 @@ if ($page === 'admin') {
     </section>
 
     <section class="wrap section media-split">
-        <figure class="editorial-frame">
+        <figure class="editorial-frame" data-reveal>
             <img src="<?= h($assetBase) ?>ttig-houseboats.jpg" alt="Traditional carved Kashmiri cedarwood houseboats on Dal Lake at morning golden hour" loading="lazy">
             <figcaption>Dal Lake heritage houseboats &amp; Zabarwan hills, Srinagar — heart of Kashmir’s travel trade.</figcaption>
         </figure>
-        <div>
+        <div data-reveal style="--d:90ms">
             <p class="eyebrow">Our Purpose</p>
             <h2>A collective voice for the travel trade</h2>
             <p class="lead-p"><?= h($about[0]) ?></p>
@@ -197,7 +198,7 @@ if ($page === 'admin') {
 
     <section class="tint">
         <div class="wrap section">
-            <div class="section-head">
+            <div class="section-head" data-reveal>
                 <div>
                     <p class="eyebrow">Who We Represent</p>
                     <h2>Uniting every pillar of Kashmir’s tourism economy</h2>
@@ -205,16 +206,19 @@ if ($page === 'admin') {
                 <p class="section-intro-copy">TTIG brings together licensed tourism businesses across Jammu &amp; Kashmir onto one collaborative, ethical platform.</p>
             </div>
             <div class="sectors-layout">
-                <div class="cards cards-2">
-                    <?php foreach ($tradeSectors as $sector): ?>
-                        <article class="card">
-                            <p class="eyebrow"><?= h($sector['tag']) ?></p>
-                            <h3><?= h($sector['title']) ?></h3>
-                            <p><?= h($sector['desc']) ?></p>
+                <div class="sector-ledger">
+                    <?php foreach ($tradeSectors as $idx => $sector): ?>
+                        <article class="sector-row" data-reveal style="--d:<?= $idx * 70 ?>ms">
+                            <span class="sector-index">0<?= $idx + 1 ?></span>
+                            <div>
+                                <p class="eyebrow"><?= h($sector['tag']) ?></p>
+                                <h3><?= h($sector['title']) ?></h3>
+                                <p><?= h($sector['desc']) ?></p>
+                            </div>
                         </article>
                     <?php endforeach; ?>
                 </div>
-                <figure class="editorial-frame tall-frame">
+                <figure class="editorial-frame tall-frame" data-reveal style="--d:120ms">
                     <img src="<?= h($assetBase) ?>ttig-hospitality.jpg" alt="Kashmiri walnut wood handicrafts, saffron, dry fruits, and heritage hospitality lounge" loading="lazy">
                     <figcaption>Hospitality, heritage crafts, and destination specialists working in unity.</figcaption>
                 </figure>
@@ -223,17 +227,17 @@ if ($page === 'admin') {
     </section>
 
     <section class="wrap section">
-        <div class="section-head">
+        <div class="section-head" data-reveal>
             <div>
                 <p class="eyebrow">What We Do</p>
                 <h2>Core objectives &amp; trade advocacy</h2>
             </div>
             <a class="text-link" href="<?= h(pageUrl($siteRoot, 'activities')) ?>">View all 7 objectives &amp; roadmap →</a>
         </div>
-        <div class="cards">
-            <?php foreach (array_slice($objectives, 0, 6) as $obj): ?>
-                <article class="card">
-                    <span class="code-pill"><?= h($obj['code']) ?></span>
+        <div class="objective-ledger">
+            <?php foreach (array_slice($objectives, 0, 6) as $idx => $obj): ?>
+                <article class="objective-item" data-reveal style="--d:<?= $idx * 55 ?>ms">
+                    <span class="objective-code"><?= h($obj['code']) ?></span>
                     <h3><?= h($obj['title']) ?></h3>
                     <p><?= h($obj['desc']) ?></p>
                 </article>
@@ -243,7 +247,7 @@ if ($page === 'admin') {
 
     <section class="forest-band">
         <div class="wrap section">
-            <div class="forest-header">
+            <div class="forest-header" data-reveal>
                 <div>
                     <p class="eyebrow">Our Commitment to the Tourism Fraternity</p>
                     <h2>Six principles guiding every guild initiative</h2>
@@ -251,14 +255,15 @@ if ($page === 'admin') {
                 <p>Working across Jammu &amp; Kashmir to preserve natural heritage while empowering tourism professionals.</p>
             </div>
             <div class="pillars-grid">
-                <?php foreach ($commitmentPillars as $item): ?>
-                    <article class="pillar-card">
+                <?php foreach ($commitmentPillars as $idx => $item): ?>
+                    <article class="pillar-card" data-reveal style="--d:<?= $idx * 55 ?>ms">
+                        <span class="pillar-num">0<?= $idx + 1 ?></span>
                         <h3><?= h($item['pillar']) ?></h3>
                         <p><?= h($item['desc']) ?></p>
                     </article>
                 <?php endforeach; ?>
             </div>
-            <figure class="wide-showcase">
+            <figure class="wide-showcase" data-reveal style="--d:100ms">
                 <img src="<?= h($assetBase) ?>ttig-valley.jpg" alt="Lush alpine meadow, pine forests, and clear mountain stream in Kashmir valley" loading="lazy">
                 <figcaption>Area of Operation: Throughout Jammu &amp; Kashmir — promoting responsible tourism and natural resource conservation.</figcaption>
             </figure>
@@ -266,7 +271,7 @@ if ($page === 'admin') {
     </section>
 
     <section class="wrap section media-split reverse-on-desktop">
-        <div>
+        <div data-reveal>
             <p class="eyebrow">People Behind the Guild</p>
             <h2>Leadership &amp; democratic governance</h2>
             <p>Led by elected office bearers and guided by founding members, TTIG’s Managing Committee serves a two-year constitutional term to safeguard industry integrity and representation.</p>
@@ -280,13 +285,13 @@ if ($page === 'admin') {
             </div>
             <a class="text-link" href="<?= h(pageUrl($siteRoot, 'leadership')) ?>">Meet the full Executive &amp; Managing Committee →</a>
         </div>
-        <figure class="editorial-frame">
+        <figure class="editorial-frame" data-reveal style="--d:90ms">
             <img src="<?= h($assetBase) ?>ttig-conference.jpg" alt="Tourism industry executives seated in a Srinagar heritage wood-paneled conference hall" loading="lazy">
             <figcaption>Executive leadership &amp; travel trade consultations in Srinagar.</figcaption>
         </figure>
     </section>
 
-    <section class="join-band">
+    <section class="join-band" data-reveal>
         <div class="wrap section split">
             <div>
                 <p class="eyebrow">Membership</p>
@@ -313,11 +318,11 @@ if ($page === 'admin') {
 
     <div class="wrap section">
         <section class="media-split">
-            <figure class="editorial-frame">
+            <figure class="editorial-frame" data-reveal>
                 <img src="<?= h($assetBase) ?>ttig-houseboats.jpg" alt="Carved cedarwood houseboats on Dal Lake in Srinagar" loading="lazy">
                 <figcaption>Founded in Srinagar on 1 April 2013 to unite Kashmir’s travel and hospitality stakeholders.</figcaption>
             </figure>
-            <div>
+            <div data-reveal style="--d:80ms">
                 <p class="eyebrow">Section 01 · About TTIG</p>
                 <h2>Who we are</h2>
                 <?php foreach ($about as $paragraph): ?>
@@ -333,27 +338,29 @@ if ($page === 'admin') {
         </section>
 
         <section class="section-block spaced-top">
-            <div class="section-head">
+            <div class="section-head" data-reveal>
                 <div>
                     <p class="eyebrow">Section 02 · History &amp; Foundation</p>
                     <h2>Founding Members (1 April 2013)</h2>
                 </div>
                 <p class="section-intro-copy">Recognising the need for a common organisation to protect and advance the interests of the travel trade in Jammu &amp; Kashmir, four industry pioneers established TTIG with a commitment to collective representation and professional integrity.</p>
             </div>
-            <div class="cards cards-2">
-                <?php foreach ($founders as $founder): ?>
-                    <article class="card founder-card">
-                        <span class="code-pill"><?= h($founder['num']) ?></span>
-                        <h3><?= h($founder['name']) ?></h3>
-                        <p class="firm-name"><?= h($founder['firm']) ?></p>
-                        <p class="eyebrow role-tag"><?= h($founder['role']) ?></p>
+            <div class="sector-ledger sector-ledger--2col">
+                <?php foreach ($founders as $idx => $founder): ?>
+                    <article class="sector-row" data-reveal style="--d:<?= $idx * 65 ?>ms">
+                        <span class="sector-index"><?= h($founder['num']) ?></span>
+                        <div>
+                            <p class="eyebrow role-tag"><?= h($founder['role']) ?></p>
+                            <h3><?= h($founder['name']) ?></h3>
+                            <p class="firm-name"><?= h($founder['firm']) ?></p>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             </div>
         </section>
 
         <section class="media-split spaced-top">
-            <div>
+            <div data-reveal>
                 <p class="eyebrow">Section 03 &amp; 04 · Area of Operation &amp; Vision</p>
                 <h2>Throughout Jammu &amp; Kashmir</h2>
                 <p>The constitutional area of operation of TTIG extends throughout Jammu &amp; Kashmir, working continuously towards the growth, development, and promotion of the travel and tourism trade across the region.</p>
@@ -364,18 +371,18 @@ if ($page === 'admin') {
                     <?php endforeach; ?>
                 </div>
             </div>
-            <figure class="editorial-frame">
+            <figure class="editorial-frame" data-reveal style="--d:80ms">
                 <img src="<?= h($assetBase) ?>ttig-valley.jpg" alt="Alpine valley, pine forests, and mountain river in Jammu and Kashmir" loading="lazy">
                 <figcaption>Sustainable growth across every valley and tourism circuit of Jammu &amp; Kashmir.</figcaption>
             </figure>
         </section>
 
         <section class="section-block spaced-top">
-            <p class="eyebrow">Section 05 · Our Mission</p>
-            <h2>Eight-point mandate for trade progress</h2>
+            <p class="eyebrow" data-reveal>Section 05 · Our Mission</p>
+            <h2 data-reveal>Eight-point mandate for trade progress</h2>
             <ol class="numbered-grid">
                 <?php foreach ($mission as $idx => $item): ?>
-                    <li>
+                    <li data-reveal style="--d:<?= ($idx % 4) * 55 ?>ms">
                         <span class="num-badge"><?= h(sprintf('%02d', $idx + 1)) ?></span>
                         <span><?= h($item) ?></span>
                     </li>
@@ -384,11 +391,12 @@ if ($page === 'admin') {
         </section>
 
         <section class="section-block spaced-top">
-            <p class="eyebrow">Section 10 · Our Commitment</p>
-            <h2>What TTIG stands for</h2>
-            <div class="cards">
-                <?php foreach ($commitmentPillars as $item): ?>
-                    <article class="card">
+            <p class="eyebrow" data-reveal>Section 10 · Our Commitment</p>
+            <h2 data-reveal>What TTIG stands for</h2>
+            <div class="objective-ledger">
+                <?php foreach ($commitmentPillars as $idx => $item): ?>
+                    <article class="objective-item" data-reveal style="--d:<?= $idx * 55 ?>ms">
+                        <span class="objective-code">0<?= $idx + 1 ?></span>
                         <h3><?= h($item['pillar']) ?></h3>
                         <p><?= h($item['desc']) ?></p>
                     </article>
@@ -396,7 +404,7 @@ if ($page === 'admin') {
             </div>
         </section>
 
-        <section class="message-panel spaced-top">
+        <section class="message-panel spaced-top" data-reveal>
             <p class="eyebrow">Section 12 · Our Message</p>
             <h2>A collective responsibility for Jammu &amp; Kashmir</h2>
             <div class="message-columns">
@@ -420,17 +428,17 @@ if ($page === 'admin') {
     ); ?>
 
     <div class="wrap section">
-        <div class="section-head">
+        <div class="section-head" data-reveal>
             <div>
                 <p class="eyebrow">Section 06 · Constitutional Mandate</p>
                 <h2>Core Objectives (A–G)</h2>
             </div>
             <p class="section-intro-copy">Every activity undertaken by TTIG is anchored in seven core objectives defined to protect, represent, and elevate the tourism trade.</p>
         </div>
-        <div class="cards">
-            <?php foreach ($objectives as $obj): ?>
-                <article class="card">
-                    <span class="code-pill"><?= h($obj['code']) ?></span>
+        <div class="objective-ledger">
+            <?php foreach ($objectives as $idx => $obj): ?>
+                <article class="objective-item" data-reveal style="--d:<?= ($idx % 3) * 55 ?>ms">
+                    <span class="objective-code"><?= h($obj['code']) ?></span>
                     <h3><?= h($obj['title']) ?></h3>
                     <p><?= h($obj['desc']) ?></p>
                 </article>
@@ -439,20 +447,21 @@ if ($page === 'admin') {
 
         <section class="section-block spaced-top">
             <div class="media-split">
-                <figure class="editorial-frame">
+                <figure class="editorial-frame" data-reveal>
                     <img src="<?= h($assetBase) ?>ttig-conference.jpg" alt="Travel trade leaders in a structured roundtable discussion in Srinagar" loading="lazy">
                     <figcaption>Industry advocacy, B2B networking, and stakeholder dialogue across Kashmir.</figcaption>
                 </figure>
-                <div>
+                <div data-reveal style="--d:80ms">
                     <p class="eyebrow">Section 07 · In Action</p>
                     <h2>Activities &amp; Initiatives</h2>
                     <p>TTIG translates policy advocacy into tangible programmes for members—from seasonal B2B networking and destination promotion to dispute mediation and digital readiness.</p>
                     <p class="charter-badge">Institutional Cooperation: TASK · TAAK · JKTA · TAAI · TAFI · IATA · IATO · ADTOI</p>
                 </div>
             </div>
-            <div class="cards spaced-top-sm">
-                <?php foreach ($activities as $act): ?>
-                    <article class="card">
+            <div class="objective-ledger spaced-top-sm">
+                <?php foreach ($activities as $idx => $act): ?>
+                    <article class="objective-item" data-reveal style="--d:<?= ($idx % 3) * 55 ?>ms">
+                        <span class="objective-code">0<?= $idx + 1 ?></span>
                         <h3><?= h($act['title']) ?></h3>
                         <p><?= h($act['desc']) ?></p>
                     </article>
@@ -461,12 +470,12 @@ if ($page === 'admin') {
         </section>
 
         <section class="section-block spaced-top">
-            <p class="eyebrow">Section 11 · Looking Ahead</p>
-            <h2>Our Future Roadmap</h2>
-            <p class="section-intro-copy">Nine strategic priorities guiding TTIG’s next phase of organisational growth, digital adoption, and sustainable destination stewardship.</p>
+            <p class="eyebrow" data-reveal>Section 11 · Looking Ahead</p>
+            <h2 data-reveal>Our Future Roadmap</h2>
+            <p class="section-intro-copy" data-reveal>Nine strategic priorities guiding TTIG’s next phase of organisational growth, digital adoption, and sustainable destination stewardship.</p>
             <ol class="numbered-grid">
                 <?php foreach ($roadmap as $idx => $step): ?>
-                    <li>
+                    <li data-reveal style="--d:<?= ($idx % 4) * 50 ?>ms">
                         <span class="num-badge"><?= h(sprintf('%02d', $idx + 1)) ?></span>
                         <span><?= h($step) ?></span>
                     </li>
@@ -486,11 +495,11 @@ if ($page === 'admin') {
     <div class="wrap section">
         <?php foreach ($leadership as $group => $members): ?>
             <section class="leadership-group">
-                <p class="eyebrow"><?= h($group === 'Executive Leadership' ? 'Elected Office Bearers' : 'Continuity & Stewardship') ?></p>
-                <h2><?= h($group) ?></h2>
+                <p class="eyebrow" data-reveal><?= h($group === 'Executive Leadership' ? 'Elected Office Bearers' : 'Continuity & Stewardship') ?></p>
+                <h2 data-reveal><?= h($group) ?></h2>
                 <div class="cards">
-                    <?php foreach ($members as $member): ?>
-                        <article class="card person-card">
+                    <?php foreach ($members as $idx => $member): ?>
+                        <article class="card person-card" data-reveal style="--d:<?= ($idx % 3) * 60 ?>ms">
                             <div class="avatar-badge" aria-hidden="true"><?= h($member['initials']) ?></div>
                             <div>
                                 <p class="eyebrow"><?= h($member['role']) ?></p>
@@ -503,7 +512,7 @@ if ($page === 'admin') {
         <?php endforeach; ?>
 
         <section class="media-split spaced-top">
-            <div>
+            <div data-reveal>
                 <p class="eyebrow">Organisational Governance</p>
                 <h2>Constitutional Structure &amp; Quorum</h2>
                 <p>The Managing Committee comprises elected office bearers and committee members dedicated to transparent representation. The constitution provides for a <strong>two-year term</strong> for office bearers and requires a <strong>two-thirds quorum</strong> for Managing Committee and General Body meetings.</p>
@@ -511,7 +520,7 @@ if ($page === 'admin') {
                 <h3 class="subhead-sm">Managing Committee Composition</h3>
                 <?php renderList($governanceStructure); ?>
             </div>
-            <figure class="editorial-frame">
+            <figure class="editorial-frame" data-reveal style="--d:80ms">
                 <img src="<?= h($assetBase) ?>ttig-conference.jpg" alt="Managing Committee council meeting in Srinagar" loading="lazy">
                 <figcaption>Democratic two-year term governance and regular Managing Committee reviews.</figcaption>
             </figure>

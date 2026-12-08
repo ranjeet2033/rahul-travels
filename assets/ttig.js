@@ -1,4 +1,37 @@
 (() => {
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const revealEls = document.querySelectorAll('[data-reveal]');
+
+    if (!prefersReduced && revealEls.length && 'IntersectionObserver' in window) {
+        document.documentElement.classList.add('has-motion');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { rootMargin: '0px 0px -36px 0px', threshold: 0.06 });
+
+        revealEls.forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.96) {
+                el.classList.add('is-visible');
+            } else {
+                observer.observe(el);
+            }
+        });
+    } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+    }
+
+    const siteHeader = document.querySelector('.site-header');
+    if (siteHeader) {
+        const onScroll = () => siteHeader.classList.toggle('is-scrolled', window.scrollY > 18);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+    }
+
     const navToggle = document.querySelector('[data-nav-toggle]');
     const navMenu = document.querySelector('[data-nav-menu]');
     const navLabel = document.querySelector('[data-nav-label]');

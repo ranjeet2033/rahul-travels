@@ -165,24 +165,50 @@ function ttigAdminAuthCheck(): bool
     return !empty($_SESSION['ttig_admin_user']);
 }
 
-function ttigAdminVerifyCredentials(string $username, string $password): bool
+function ttigAdminLoadConfig(): ?array
 {
     $cfg = is_file(TTIG_ADMIN_CONFIG) ? require TTIG_ADMIN_CONFIG : null;
-    if (!is_array($cfg) || empty($cfg['username']) || empty($cfg['password_hash'])) {
+    return is_array($cfg) ? $cfg : null;
+}
+
+function ttigAdminSaveConfig(array $cfg): bool
+{
+    $php = "<?php\ndeclare(strict_types=1);\n\nreturn ".var_export($cfg, true).";\n";
+    return file_put_contents(TTIG_ADMIN_CONFIG, $php, LOCK_EX) !== false;
+}
+
+function ttigAdminVerifyCredentials(string $username, string $password): bool
+{
+    $cfg = ttigAdminLoadConfig();
+    if (!$cfg || empty($cfg['username']) || empty($cfg['password_hash'])) {
         return false;
     }
     return hash_equals((string) $cfg['username'], $username)
         && password_verify($password, (string) $cfg['password_hash']);
 }
 
+function ttigAdminVerifyRecoveryKey(string $username, string $recoveryKey): bool
+{
+    $cfg = ttigAdminLoadConfig();
+    if (!$cfg || empty($cfg['username']) || empty($cfg['recovery_key_hash'])) {
+        return false;
+    }
+    return hash_equals((string) $cfg['username'], $username)
+        && password_verify(trim($recoveryKey), (string) $cfg['recovery_key_hash']);
+}
+
 function ttigAdminUpdatePassword(string $newPassword): bool
 {
-    $cfg = is_file(TTIG_ADMIN_CONFIG) ? require TTIG_ADMIN_CONFIG : ['username' => 'admin'];
-    $username = is_array($cfg) && !empty($cfg['username']) ? (string) $cfg['username'] : 'admin';
-    $hash = password_hash($newPassword, PASSWORD_DEFAULT);
-    $php = "<?php\ndeclare(strict_types=1);\n\nreturn ".var_export([
-        'username' => $username,
-        'password_hash' => $hash,
-    ], true).";\n";
-    return file_put_contents(TTIG_ADMIN_CONFIG, $php, LOCK_EX) !== false;
+    $cfg = ttigAdminLoadConfig() ?? ['username' => 'admin'];
+    $cfg['username'] = !empty($cfg['username']) ? (string) $cfg['username'] : 'admin';
+    $cfg['password_hash'] = password_hash($newPassword, PASSWORD_DEFAULT);
+    return ttigAdminSaveConfig($cfg);
+}
+
+function ttigAdminRegenerateRecoveryKey(): ?string
+{
+    $cfg = ttigAdminLoadConfig() ?? ['username' => 'admin'];
+    $plainKey = 'TTIG-'.strtoupper(bin2hex(random_bytes(2))).'-'.strtoupper(bin2hex(random_bytes(2))).'-'.strtoupper(bin2hex(random_bytes(2)));
+    $cfg['recovery_key_hash'] = password_hash($plainKey, PASSWORD_DEFAULT);
+    return ttigAdminSaveConfig($cfg) ? $plainKey : null;
 }
