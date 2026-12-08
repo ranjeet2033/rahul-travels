@@ -24,7 +24,7 @@ function ttigDeleteDirectory(string $dir): void
     @rmdir($dir);
 }
 
-function ttigHandleAdminEarlyActions(string $siteRoot): array
+function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = []): array
 {
     ttigEnsureSession();
     $flash = ['type' => '', 'text' => ''];
@@ -235,130 +235,682 @@ function ttigHandleAdminEarlyActions(string $siteRoot): array
         return ['type' => 'error', 'text' => 'Could not delete application.'];
     }
 
+    if ($action === 'save_directory_member') {
+        $memberId = trim((string) ($_POST['member_id'] ?? ''));
+        $firmName = trim((string) ($_POST['firm_name'] ?? ''));
+        $category = ttigNormalizeDirectoryCategory((string) ($_POST['category'] ?? ''));
+        $representative = trim((string) ($_POST['representative'] ?? ''));
+        $membershipNo = trim((string) ($_POST['membership_no'] ?? ''));
+        $memberSince = trim((string) ($_POST['member_since'] ?? ''));
+        $location = trim((string) ($_POST['location'] ?? ''));
+        $phone = trim((string) ($_POST['phone'] ?? ''));
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $website = trim((string) ($_POST['website'] ?? ''));
+        $dotApproved = (($_POST['dot_approved'] ?? 'No') === 'Yes') ? 'Yes' : 'No';
+        $badge = trim((string) ($_POST['badge'] ?? ''));
+
+        if ($firmName === '') {
+            return ['type' => 'error', 'text' => 'Firm / Company Name is required for directory listing.'];
+        }
+
+        $members = ttigLoadDirectoryMembers();
+        $entry = [
+            'id' => $memberId !== '' ? $memberId : ttigGenerateMemberId($members),
+            'firm_name' => $firmName,
+            'category' => $category,
+            'representative' => $representative,
+            'membership_no' => $membershipNo,
+            'member_since' => $memberSince,
+            'location' => $location,
+            'phone' => $phone,
+            'email' => $email,
+            'website' => $website,
+            'dot_approved' => $dotApproved,
+            'badge' => $badge !== '' ? $badge : 'Guild Member',
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+
+        $replaced = false;
+        if ($memberId !== '') {
+            foreach ($members as &$m) {
+                if (($m['id'] ?? '') === $memberId) {
+                    $m = $entry;
+                    $replaced = true;
+                    break;
+                }
+            }
+            unset($m);
+        }
+        if (!$replaced) {
+            array_unshift($members, $entry);
+        }
+
+        if (ttigSaveDirectoryMembers($members)) {
+            $_SESSION['ttig_admin_flash'] = [
+                'type' => 'ok',
+                'text' => ($replaced ? 'Updated' : 'Added').' directory listing for '.$firmName.'.',
+            ];
+            header('Location: '.$siteRoot.'?page=admin&tab=directory');
+            exit;
+        }
+        return ['type' => 'error', 'text' => 'Could not save directory member.'];
+    }
+
+    if ($action === 'delete_directory_member') {
+        $memberId = trim((string) ($_POST['member_id'] ?? ''));
+        $members = ttigLoadDirectoryMembers();
+        $filtered = array_values(array_filter($members, static fn (array $m): bool => ($m['id'] ?? '') !== $memberId));
+        if (count($filtered) < count($members) && ttigSaveDirectoryMembers($filtered)) {
+            $_SESSION['ttig_admin_flash'] = ['type' => 'ok', 'text' => 'Removed directory member '.$memberId.'.'];
+            header('Location: '.$siteRoot.'?page=admin&tab=directory');
+            exit;
+        }
+        return ['type' => 'error', 'text' => 'Directory member not found or could not be removed.'];
+    }
+
+    if ($action === 'save_update') {
+        $updId = trim((string) ($_POST['update_id'] ?? ''));
+        $type = ttigNormalizeUpdateType((string) ($_POST['type'] ?? 'Notice'));
+        $title = trim((string) ($_POST['title'] ?? ''));
+        $dateLabel = trim((string) ($_POST['date_label'] ?? ''));
+        $venue = trim((string) ($_POST['venue'] ?? ''));
+        $summary = trim((string) ($_POST['summary'] ?? ''));
+        $targetPage = trim((string) ($_POST['target_page'] ?? ''));
+        $targetLabel = trim((string) ($_POST['target_label'] ?? ''));
+        $pinned = isset($_POST['pinned']);
+        $published = (($_POST['published'] ?? '1') === '1');
+
+        if ($title === '' || $summary === '') {
+            return ['type' => 'error', 'text' => 'Title and Summary are required for a notice, post, news item, or event.'];
+        }
+
+        $updates = ttigLoadUpdates($defaultUpdates);
+        $entry = [
+            'id' => $updId !== '' ? $updId : ttigGenerateUpdateId($updates),
+            'type' => $type,
+            'title' => $title,
+            'date_label' => $dateLabel !== '' ? $dateLabel : date('d M Y'),
+            'venue' => $venue,
+            'summary' => $summary,
+            'target_page' => $targetPage,
+            'target_label' => $targetLabel,
+            'pinned' => $pinned,
+            'published' => $published,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+
+        $replaced = false;
+        if ($updId !== '') {
+            foreach ($updates as &$item) {
+                if (($item['id'] ?? '') === $updId) {
+                    $item = $entry;
+                    $replaced = true;
+                    break;
+                }
+            }
+            unset($item);
+        }
+        if (!$replaced) {
+            array_unshift($updates, $entry);
+        }
+
+        if (ttigSaveUpdates($updates)) {
+            $_SESSION['ttig_admin_flash'] = [
+                'type' => 'ok',
+                'text' => ($replaced ? 'Updated ' : 'Published ').strtolower($type).': '.$title.'.',
+            ];
+            header('Location: '.$siteRoot.'?page=admin&tab=updates');
+            exit;
+        }
+        return ['type' => 'error', 'text' => 'Could not save notice/update.'];
+    }
+
+    if ($action === 'delete_update') {
+        $updId = trim((string) ($_POST['update_id'] ?? ''));
+        $updates = ttigLoadUpdates($defaultUpdates);
+        $filtered = array_values(array_filter($updates, static fn (array $u): bool => ($u['id'] ?? '') !== $updId));
+        if (count($filtered) < count($updates) && ttigSaveUpdates($filtered)) {
+            $_SESSION['ttig_admin_flash'] = ['type' => 'ok', 'text' => 'Deleted update '.$updId.'.'];
+            header('Location: '.$siteRoot.'?page=admin&tab=updates');
+            exit;
+        }
+        return ['type' => 'error', 'text' => 'Update not found or could not be deleted.'];
+    }
+
     return $flash;
 }
 
-function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash): void
+function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, array $directoryCategories = [], array $defaultUpdates = [], array $updateTypes = []): void
 {
     $csrf = ttigCsrfToken();
     $adminUrl = $siteRoot.'?page=admin';
-    ?>
-    <section class="page-intro admin-banner" style="--banner-img: url('<?= h($assetBase) ?>ttig-conference.jpg')">
-        <div class="wrap page-intro-inner">
-            <p class="eyebrow">TTIG Secretariat · Internal Portal</p>
-            <h1>Membership Admin Panel</h1>
-            <p class="page-lead">Review submitted membership applications, record scrutiny &amp; inspection notes, allot membership numbers, and print official sheets.</p>
-        </div>
-    </section>
 
-    <div class="wrap section">
-        <?php if (!empty($flash['text'])): ?>
-            <div class="admin-flash is-<?= h($flash['type'] === 'ok' ? 'ok' : 'error') ?>" role="status">
-                <?= h($flash['text']) ?>
-            </div>
-        <?php endif; ?>
-
-        <?php if (!ttigAdminAuthCheck()): ?>
-            <?php $isResetMode = isset($_GET['reset']) || (($_POST['admin_action'] ?? '') === 'reset_password'); ?>
-            <div class="admin-login-wrap">
-                <?php if ($isResetMode): ?>
-                    <form class="card admin-login-card" method="post" action="<?= h($adminUrl) ?>&amp;reset=1">
-                        <p class="eyebrow">Account Recovery</p>
-                        <h2>Reset Admin Password</h2>
-                        <p class="muted-copy">Enter your admin username and the Admin Recovery Key to set a new password.</p>
-                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
-                        <input type="hidden" name="admin_action" value="reset_password">
-                        <label>
-                            <span>Username</span>
-                            <input type="text" name="username" required autocomplete="username" value="<?= h((string) ($_POST['username'] ?? 'admin')) ?>">
-                        </label>
-                        <label>
-                            <span>Admin Recovery Key</span>
-                            <input type="text" name="recovery_key" required placeholder="e.g. TTIG-SRN-2013-RESET">
-                        </label>
-                        <label>
-                            <span>New Password (min 8 chars)</span>
-                            <input type="password" name="new_password" minlength="8" required autocomplete="new-password" placeholder="Enter new password">
-                        </label>
-                        <label>
-                            <span>Confirm New Password</span>
-                            <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password" placeholder="Repeat new password">
-                        </label>
-                        <button class="button dark-btn" type="submit">Reset Admin Password</button>
-                        <div class="admin-login-footer">
-                            <a href="<?= h($adminUrl) ?>">← Back to Sign In</a>
-                        </div>
-                    </form>
-                <?php else: ?>
-                    <form class="card admin-login-card" method="post" action="<?= h($adminUrl) ?>">
-                        <p class="eyebrow">Office Bearer Sign In</p>
-                        <h2>Access TTIG Secretariat</h2>
-                        <p class="muted-copy">Sign in with your TTIG office credentials to review applications and update Internal Office Use records.</p>
-                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
-                        <input type="hidden" name="admin_action" value="login">
-                        <label>
-                            <span>Username</span>
-                            <input type="text" name="username" required autocomplete="username" placeholder="admin">
-                        </label>
-                        <label>
-                            <span>Password</span>
-                            <input type="password" name="password" required autocomplete="current-password" placeholder="Enter admin password">
-                        </label>
-                        <button class="button dark-btn" type="submit">Sign In to Admin Panel</button>
-                        <div class="admin-login-footer">
-                            <a href="<?= h($adminUrl) ?>&amp;reset=1">Forgot / Reset Password?</a>
-                        </div>
-                    </form>
-                <?php endif; ?>
-            </div>
-            <?php return; ?>
-        <?php endif; ?>
-
-        <?php
-        $apps = ttigLoadApplications();
-        $viewRef = isset($_GET['view']) && is_string($_GET['view']) ? trim($_GET['view']) : '';
-        $viewApp = $viewRef !== '' ? ttigFindApplication($viewRef) : null;
-
-        $counts = [
-            'total' => count($apps),
-            'submitted' => 0,
-            'review' => 0,
-            'allotted' => 0,
-        ];
-        foreach ($apps as $a) {
-            $st = (string) ($a['office_use']['status'] ?? 'Submitted');
-            if ($st === 'Submitted') {
-                $counts['submitted']++;
-            } elseif (in_array($st, ['Scrutinized', 'Inspected', 'Ratified'], true)) {
-                $counts['review']++;
-            } elseif ($st === 'Allotted') {
-                $counts['allotted']++;
-            }
-        }
+    if (!ttigAdminAuthCheck()):
+        $isResetMode = isset($_GET['reset']) || (($_POST['admin_action'] ?? '') === 'reset_password');
         ?>
+        <section class="admin-auth-page">
+            <div class="admin-auth-shell">
+                <aside class="admin-auth-aside" style="--auth-img: url('<?= h($assetBase) ?>ttig-conference.jpg')">
+                    <div class="admin-auth-aside-inner">
+                        <a class="admin-brand-pill" href="<?= h($siteRoot) ?>">
+                            <img src="<?= h($assetBase) ?>ttig-logo.jpg" alt="TTIG Crest" width="46" height="42">
+                            <span>
+                                <strong>TTIG Secretariat</strong>
+                                <small>Tourist Trade Interest Guild · Est. 2013</small>
+                            </span>
+                        </a>
+                        <div class="admin-auth-copy">
+                            <p class="eyebrow">Internal Office Portal</p>
+                            <h1>Executive Administration &amp; Scrutiny Desk</h1>
+                            <p>Manage membership applications, Page 5 office scrutiny records, the public Member Directory, and official guild circulars.</p>
+                        </div>
+                        <ul class="admin-auth-highlights">
+                            <li>Review &amp; ratify applications with printable PDF sheets</li>
+                            <li>Sync allotted firms directly to the Public Directory</li>
+                            <li>Publish circulars, news, and industry events</li>
+                        </ul>
+                        <a class="admin-back-link" href="<?= h($siteRoot) ?>">← Return to Public Website</a>
+                    </div>
+                </aside>
 
-        <div class="admin-topbar">
-            <div class="admin-user-meta">
-                <strong>Signed in as: <?= h((string) $_SESSION['ttig_admin_user']) ?></strong>
-                <span><?= $counts['total'] ?> stored applications</span>
+                <div class="admin-auth-main">
+                    <?php if (!empty($flash['text'])): ?>
+                        <div class="admin-flash is-<?= h($flash['type'] === 'ok' ? 'ok' : 'error') ?>" role="status">
+                            <?= h($flash['text']) ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($isResetMode): ?>
+                        <form class="admin-login-card" method="post" action="<?= h($adminUrl) ?>&amp;reset=1">
+                            <p class="eyebrow">Account Recovery</p>
+                            <h2>Reset Admin Password</h2>
+                            <p class="muted-copy">Enter your admin username and the Admin Recovery Key to set a new password.</p>
+                            <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                            <input type="hidden" name="admin_action" value="reset_password">
+                            <label>
+                                <span>Username</span>
+                                <input type="text" name="username" required autocomplete="username" value="<?= h((string) ($_POST['username'] ?? 'admin')) ?>">
+                            </label>
+                            <label>
+                                <span>Admin Recovery Key</span>
+                                <input type="text" name="recovery_key" required placeholder="e.g. TTIG-SRN-2013-RESET">
+                            </label>
+                            <label>
+                                <span>New Password (min 8 chars)</span>
+                                <input type="password" name="new_password" minlength="8" required autocomplete="new-password" placeholder="Enter new password">
+                            </label>
+                            <label>
+                                <span>Confirm New Password</span>
+                                <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password" placeholder="Repeat new password">
+                            </label>
+                            <button class="button dark-btn" type="submit">Reset Admin Password</button>
+                            <div class="admin-login-footer">
+                                <a href="<?= h($adminUrl) ?>">← Back to Sign In</a>
+                                <a href="<?= h($siteRoot) ?>">Public Site ↗</a>
+                            </div>
+                        </form>
+                    <?php else: ?>
+                        <form class="admin-login-card" method="post" action="<?= h($adminUrl) ?>">
+                            <p class="eyebrow">Office Bearer Sign In</p>
+                            <h2>Welcome back</h2>
+                            <p class="muted-copy">Sign in with your TTIG Secretariat credentials to continue.</p>
+                            <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                            <input type="hidden" name="admin_action" value="login">
+                            <label>
+                                <span>Username</span>
+                                <input type="text" name="username" required autocomplete="username" placeholder="admin">
+                            </label>
+                            <label>
+                                <span>Password</span>
+                                <input type="password" name="password" required autocomplete="current-password" placeholder="Enter admin password">
+                            </label>
+                            <button class="button dark-btn" type="submit">Sign In to Portal</button>
+                            <div class="admin-login-footer">
+                                <a href="<?= h($adminUrl) ?>&amp;reset=1">Forgot / Reset Password?</a>
+                                <a href="<?= h($siteRoot) ?>">Public Site ↗</a>
+                            </div>
+                        </form>
+                    <?php endif; ?>
+                </div>
             </div>
-            <div class="admin-top-actions">
-                <?php if ($viewApp): ?>
-                    <a class="button outline-dark" href="<?= h($adminUrl) ?>">← All Applications</a>
-                    <button class="button dark-btn" type="button" onclick="window.print()">Print Official Form</button>
-                <?php else: ?>
-                    <a class="button outline-dark" href="<?= h($siteRoot) ?>?page=apply">+ New Application</a>
-                    <a class="button outline-dark" href="<?= h($adminUrl) ?>&amp;export=csv">Export CSV</a>
-                <?php endif; ?>
-                <form method="post" action="<?= h($adminUrl) ?>" class="inline-form">
+        </section>
+        <?php return;
+    endif;
+
+    $apps = ttigLoadApplications();
+    $dirMembers = ttigLoadDirectoryMembers();
+    $updatesList = ttigLoadUpdates($defaultUpdates);
+    $rawTab = (string) ($_GET['tab'] ?? '');
+    $activeTab = in_array($rawTab, ['directory', 'updates', 'security'], true) ? $rawTab : 'applications';
+    $viewRef = isset($_GET['view']) && is_string($_GET['view']) ? trim($_GET['view']) : '';
+    $viewApp = $viewRef !== '' ? ttigFindApplication($viewRef) : null;
+
+    $counts = [
+        'total' => count($apps),
+        'submitted' => 0,
+        'review' => 0,
+        'allotted' => 0,
+    ];
+    foreach ($apps as $a) {
+        $st = (string) ($a['office_use']['status'] ?? 'Submitted');
+        if ($st === 'Submitted') {
+            $counts['submitted']++;
+        } elseif (in_array($st, ['Scrutinized', 'Inspected', 'Ratified'], true)) {
+            $counts['review']++;
+        } elseif ($st === 'Allotted') {
+            $counts['allotted']++;
+        }
+    }
+
+    $workspaceTitle = 'Membership Applications';
+    $workspaceSubtitle = 'Review online submissions, verify eligibility, and allot membership numbers.';
+    if ($viewApp) {
+        $workspaceTitle = 'Application Review · '.(string) ($viewApp['ref_id'] ?? '');
+        $workspaceSubtitle = (string) ($viewApp['firm_name'] ?? '').' — Page 5 Internal Office Use & Printable Sheet';
+    } elseif ($activeTab === 'directory') {
+        $workspaceTitle = 'Membership Directory';
+        $workspaceSubtitle = 'Manage existing guild firms synced to the public directory alongside allotted members.';
+    } elseif ($activeTab === 'updates') {
+        $workspaceTitle = 'Notices, News & Events';
+        $workspaceSubtitle = 'Publish circulars, announcements, and industry events to the public website.';
+    } elseif ($activeTab === 'security') {
+        $workspaceTitle = 'Security & Account Recovery';
+        $workspaceSubtitle = 'Update your Secretariat password or regenerate the offline Admin Recovery Key.';
+    }
+    ?>
+    <div class="admin-shell">
+        <aside class="admin-sidebar no-print" aria-label="Admin Navigation">
+            <div class="admin-sidebar-brand">
+                <img src="<?= h($assetBase) ?>ttig-logo.jpg" alt="TTIG Crest" width="42" height="38">
+                <div>
+                    <strong>TTIG Secretariat</strong>
+                    <small>Executive Portal</small>
+                </div>
+            </div>
+
+            <nav class="admin-side-nav">
+                <a class="<?= ($activeTab === 'applications' && !$viewApp) || $viewApp ? 'is-active' : '' ?>" href="<?= h($adminUrl) ?>">
+                    <span>Applications</span>
+                    <span class="nav-count"><?= $counts['total'] ?></span>
+                </a>
+                <a class="<?= $activeTab === 'directory' && !$viewApp ? 'is-active' : '' ?>" href="<?= h($adminUrl) ?>&amp;tab=directory">
+                    <span>Directory</span>
+                    <span class="nav-count"><?= count($dirMembers) ?></span>
+                </a>
+                <a class="<?= $activeTab === 'updates' && !$viewApp ? 'is-active' : '' ?>" href="<?= h($adminUrl) ?>&amp;tab=updates">
+                    <span>Notices &amp; Events</span>
+                    <span class="nav-count"><?= count($updatesList) ?></span>
+                </a>
+                <a class="<?= $activeTab === 'security' && !$viewApp ? 'is-active' : '' ?>" href="<?= h($adminUrl) ?>&amp;tab=security">
+                    <span>Security &amp; Reset</span>
+                </a>
+            </nav>
+
+            <div class="admin-side-links">
+                <p class="side-section-label">Public Shortcuts</p>
+                <a href="<?= h($siteRoot) ?>?page=apply">+ New Application Form ↗</a>
+                <a href="<?= h(pageUrl($siteRoot, 'directory')) ?>">Public Directory ↗</a>
+                <a href="<?= h(pageUrl($siteRoot, 'updates')) ?>">Public Updates ↗</a>
+                <a href="<?= h($siteRoot) ?>">← Back to Public Site</a>
+            </div>
+
+            <div class="admin-sidebar-user">
+                <div>
+                    <small>Signed in officer</small>
+                    <strong><?= h((string) $_SESSION['ttig_admin_user']) ?></strong>
+                </div>
+                <form method="post" action="<?= h($adminUrl) ?>">
                     <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
                     <input type="hidden" name="admin_action" value="logout">
-                    <button class="button outline-dark" type="submit">Log Out</button>
+                    <button class="admin-logout-btn" type="submit">Log Out</button>
                 </form>
             </div>
-        </div>
+        </aside>
 
-        <?php if ($viewApp): ?>
+        <div class="admin-workspace">
+            <header class="admin-workspace-head no-print">
+                <div>
+                    <p class="eyebrow">TTIG Kashmir · Boulevard Road, Srinagar</p>
+                    <h1><?= h($workspaceTitle) ?></h1>
+                    <p class="muted-copy"><?= h($workspaceSubtitle) ?></p>
+                </div>
+                <div class="admin-head-actions">
+                    <?php if ($viewApp): ?>
+                        <a class="button outline-dark btn-sm" href="<?= h($adminUrl) ?>">← All Applications</a>
+                        <button class="button dark-btn btn-sm" type="button" onclick="window.print()">Print Official Sheet</button>
+                    <?php elseif ($activeTab === 'directory'): ?>
+                        <a class="button dark-btn btn-sm admin-mobile-jump" href="#admin-editor">+ Add / Edit Member ↓</a>
+                        <a class="button outline-dark btn-sm" href="<?= h(pageUrl($siteRoot, 'directory')) ?>">View Public Directory ↗</a>
+                    <?php elseif ($activeTab === 'updates'): ?>
+                        <a class="button dark-btn btn-sm admin-mobile-jump" href="#admin-editor">+ Add / Edit Update ↓</a>
+                        <a class="button outline-dark btn-sm" href="<?= h(pageUrl($siteRoot, 'updates')) ?>">View Public Updates ↗</a>
+                    <?php elseif ($activeTab === 'applications'): ?>
+                        <a class="button outline-dark btn-sm" href="<?= h($siteRoot) ?>?page=apply">+ New Application</a>
+                        <a class="button dark-btn btn-sm" href="<?= h($adminUrl) ?>&amp;export=csv">Export CSV ↓</a>
+                    <?php endif; ?>
+                </div>
+            </header>
+
+            <div class="admin-workspace-body">
+                <?php if (!empty($flash['text'])): ?>
+                    <div class="admin-flash is-<?= h($flash['type'] === 'ok' ? 'ok' : 'error') ?> no-print" role="status">
+                        <?= h($flash['text']) ?>
+                    </div>
+                <?php endif; ?>
+
+        <?php if ($activeTab === 'updates' && !$viewApp): ?>
+            <?php
+            $editUpdId = trim((string) ($_GET['edit_update'] ?? ''));
+            $editUpd = null;
+            if ($editUpdId !== '') {
+                foreach ($updatesList as $uItem) {
+                    if (($uItem['id'] ?? '') === $editUpdId) {
+                        $editUpd = $uItem;
+                        break;
+                    }
+                }
+            }
+            $typeOptions = $updateTypes ?: ['Notice', 'Post', 'News', 'Event'];
+            $linkPages = [
+                '' => 'None',
+                'apply' => 'Apply Online Form',
+                'membership' => 'Membership Page',
+                'directory' => 'Membership Directory',
+                'activities' => 'Our Work & Roadmap',
+                'about' => 'About TTIG',
+                'contact' => 'Contact Office',
+            ];
+            ?>
+            <div class="admin-detail-grid">
+                <div>
+                    <?php if (!$updatesList): ?>
+                        <div class="card empty-state">
+                            <h3>No notices, posts, news, or events yet</h3>
+                            <p class="muted-copy">Publish your first notice, post, news item, or event using the form.</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Type &amp; Date</th>
+                                        <th>Title &amp; Summary</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($updatesList as $uItem): ?>
+                                        <?php $uType = ttigNormalizeUpdateType((string) ($uItem['type'] ?? 'Notice')); ?>
+                                        <tr>
+                                            <td data-label="Type & Date">
+                                                <span class="update-type-pill update-type-<?= h(strtolower($uType)) ?>"><?= h($uType) ?></span>
+                                                <small><?= h((string) ($uItem['date_label'] ?? '')) ?></small>
+                                            </td>
+                                            <td data-label="Title & Summary">
+                                                <strong><?= h((string) ($uItem['title'] ?? '')) ?></strong>
+                                                <small><?= h(mb_strimwidth((string) ($uItem['summary'] ?? ''), 0, 110, '…')) ?></small>
+                                            </td>
+                                            <td data-label="Status">
+                                                <span class="status-pill <?= (($uItem['published'] ?? true) !== false) ? 'status-allotted' : 'status-rejected' ?>"><?= (($uItem['published'] ?? true) !== false) ? 'Published' : 'Draft' ?></span>
+                                                <?php if (!empty($uItem['pinned'])): ?>
+                                                    <small>Pinned</small>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td data-label="Actions">
+                                                <div class="admin-row-actions">
+                                                    <a class="button outline-dark btn-sm" href="<?= h($adminUrl) ?>&amp;tab=updates&amp;edit_update=<?= h(rawurlencode((string) ($uItem['id'] ?? ''))) ?>#admin-editor">Edit</a>
+                                                    <form method="post" action="<?= h($adminUrl) ?>" class="inline-form" onsubmit="return confirm('Delete this <?= h(strtolower($uType)) ?>?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                                                        <input type="hidden" name="admin_action" value="delete_update">
+                                                        <input type="hidden" name="update_id" value="<?= h((string) ($uItem['id'] ?? '')) ?>">
+                                                        <button class="button btn-danger btn-sm" type="submit">Delete</button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <aside id="admin-editor">
+                    <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>">
+                        <p class="eyebrow"><?= $editUpd ? 'Edit Update' : 'Publish Update' ?></p>
+                        <h2><?= $editUpd ? 'Update Notice / Event' : 'Add Notice, News or Event' ?></h2>
+                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                        <input type="hidden" name="admin_action" value="save_update">
+                        <input type="hidden" name="update_id" value="<?= h((string) ($editUpd['id'] ?? '')) ?>">
+
+                        <div class="field-row">
+                            <label>
+                                <span>Type *</span>
+                                <select name="type" required>
+                                    <?php foreach ($typeOptions as $tOpt): ?>
+                                        <option value="<?= h($tOpt) ?>"<?= (($editUpd['type'] ?? 'Notice') === $tOpt) ? ' selected' : '' ?>><?= h($tOpt) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Date / Label</span>
+                                <input type="text" name="date_label" value="<?= h((string) ($editUpd['date_label'] ?? '')) ?>" placeholder="e.g. 15 Dec 2026">
+                            </label>
+                        </div>
+
+                        <label>
+                            <span>Headline / Title *</span>
+                            <input type="text" name="title" required value="<?= h((string) ($editUpd['title'] ?? '')) ?>" placeholder="e.g. Annual General Body Meeting">
+                        </label>
+
+                        <label>
+                            <span>Venue / Reference (Optional)</span>
+                            <input type="text" name="venue" value="<?= h((string) ($editUpd['venue'] ?? '')) ?>" placeholder="e.g. Boulevard Road, Srinagar">
+                        </label>
+
+                        <label>
+                            <span>Details / Message *</span>
+                            <textarea name="summary" rows="4" required placeholder="Write the circular, news update, post, or event details..."><?= h((string) ($editUpd['summary'] ?? '')) ?></textarea>
+                        </label>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Link to Page (Optional)</span>
+                                <select name="target_page">
+                                    <?php foreach ($linkPages as $lpKey => $lpLabel): ?>
+                                        <option value="<?= h($lpKey) ?>"<?= (($editUpd['target_page'] ?? '') === $lpKey) ? ' selected' : '' ?>><?= h($lpLabel) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Link Label</span>
+                                <input type="text" name="target_label" value="<?= h((string) ($editUpd['target_label'] ?? '')) ?>" placeholder="e.g. Read More">
+                            </label>
+                        </div>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Visibility</span>
+                                <select name="published">
+                                    <option value="1"<?= (($editUpd['published'] ?? true) !== false) ? ' selected' : '' ?>>Published</option>
+                                    <option value="0"<?= (($editUpd['published'] ?? true) === false) ? ' selected' : '' ?>>Draft (Hidden)</option>
+                                </select>
+                            </label>
+                            <label class="inline-check" style="align-self:end; padding-bottom:.45rem;">
+                                <input type="checkbox" name="pinned" value="1"<?= !empty($editUpd['pinned']) ? ' checked' : '' ?>>
+                                <span>Pin to top</span>
+                            </label>
+                        </div>
+
+                        <div class="actions" style="margin-top:.35rem;">
+                            <button class="button dark-btn" type="submit"><?= $editUpd ? 'Save Changes' : 'Publish Update' ?></button>
+                            <?php if ($editUpd): ?>
+                                <a class="button outline-dark" href="<?= h($adminUrl) ?>&amp;tab=updates">Cancel</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </aside>
+            </div>
+        <?php elseif ($activeTab === 'directory' && !$viewApp): ?>
+            <?php
+            $editId = trim((string) ($_GET['edit_member'] ?? ''));
+            $editMember = null;
+            if ($editId !== '') {
+                foreach ($dirMembers as $dm) {
+                    if (($dm['id'] ?? '') === $editId) {
+                        $editMember = $dm;
+                        break;
+                    }
+                }
+            }
+            $catOptions = $directoryCategories ?: [
+                'Travel Agents & Tour Operators',
+                'Hotels, Houseboats & Resorts',
+                'Handicrafts & Dry Fruits',
+                'Transport & Aviation',
+                'Other Tourism Services',
+            ];
+            ?>
+            <div class="notice" style="margin-bottom:1.35rem;">
+                <strong>Public Membership Directory Sync:</strong> The public <a href="<?= h(pageUrl($siteRoot, 'directory')) ?>">Membership Directory</a> automatically lists all 4 Founding Member firms, all online applications marked <strong>Allotted</strong> (<?= $counts['allotted'] ?>), and any existing TTIG members added below.
+            </div>
+
+            <div class="admin-detail-grid">
+                <div>
+                    <?php if (!$dirMembers): ?>
+                        <div class="card empty-state">
+                            <h3>No custom directory entries yet</h3>
+                            <p class="muted-copy">Use the form to add existing TTIG member firms so they appear in the public Membership Directory.</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Firm &amp; Category</th>
+                                        <th>Representative</th>
+                                        <th>Contact &amp; Mem. No</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($dirMembers as $dm): ?>
+                                        <tr>
+                                            <td data-label="Firm & Category">
+                                                <strong><?= h((string) ($dm['firm_name'] ?? '')) ?></strong>
+                                                <small><?= h((string) ($dm['category'] ?? '')) ?><?= !empty($dm['badge']) ? ' · '.h((string) $dm['badge']) : '' ?></small>
+                                            </td>
+                                            <td data-label="Representative">
+                                                <strong><?= h((string) (($dm['representative'] ?? '') ?: '—')) ?></strong>
+                                                <small><?= h((string) (($dm['location'] ?? '') ?: 'Jammu & Kashmir')) ?></small>
+                                            </td>
+                                            <td data-label="Contact & Mem. No">
+                                                <span><?= h((string) (($dm['membership_no'] ?? '') ?: '—')) ?></span>
+                                                <small><?= h((string) (($dm['phone'] ?? '') ?: ($dm['email'] ?? ''))) ?></small>
+                                            </td>
+                                            <td data-label="Actions">
+                                                <div class="admin-row-actions">
+                                                    <a class="button outline-dark btn-sm" href="<?= h($adminUrl) ?>&amp;tab=directory&amp;edit_member=<?= h(rawurlencode((string) $dm['id'])) ?>#admin-editor">Edit</a>
+                                                    <form method="post" action="<?= h($adminUrl) ?>" class="inline-form" onsubmit="return confirm('Remove <?= h((string) $dm['firm_name']) ?> from the directory?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                                                        <input type="hidden" name="admin_action" value="delete_directory_member">
+                                                        <input type="hidden" name="member_id" value="<?= h((string) $dm['id']) ?>">
+                                                        <button class="button btn-danger btn-sm" type="submit">Remove</button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <aside id="admin-editor">
+                    <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>">
+                        <p class="eyebrow"><?= $editMember ? 'Edit Listing' : 'Add Existing Member' ?></p>
+                        <h2><?= $editMember ? 'Update Directory Entry' : 'Add to Directory' ?></h2>
+                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                        <input type="hidden" name="admin_action" value="save_directory_member">
+                        <input type="hidden" name="member_id" value="<?= h((string) ($editMember['id'] ?? '')) ?>">
+
+                        <label>
+                            <span>Firm / Company Name *</span>
+                            <input type="text" name="firm_name" required value="<?= h((string) ($editMember['firm_name'] ?? '')) ?>" placeholder="M/s ...">
+                        </label>
+
+                        <label>
+                            <span>Trade Category *</span>
+                            <select name="category" required>
+                                <?php foreach ($catOptions as $catOpt): ?>
+                                    <option value="<?= h($catOpt) ?>"<?= (($editMember['category'] ?? '') === $catOpt) ? ' selected' : '' ?>><?= h($catOpt) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+
+                        <label>
+                            <span>Authorised Representative</span>
+                            <input type="text" name="representative" value="<?= h((string) ($editMember['representative'] ?? '')) ?>" placeholder="Name of proprietor / director">
+                        </label>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Membership No.</span>
+                                <input type="text" name="membership_no" value="<?= h((string) ($editMember['membership_no'] ?? '')) ?>" placeholder="e.g. TTIG/MEM/045">
+                            </label>
+                            <label>
+                                <span>Member Since</span>
+                                <input type="text" name="member_since" value="<?= h((string) ($editMember['member_since'] ?? '')) ?>" placeholder="e.g. 2015">
+                            </label>
+                        </div>
+
+                        <label>
+                            <span>Office Location / Address</span>
+                            <input type="text" name="location" value="<?= h((string) ($editMember['location'] ?? '')) ?>" placeholder="e.g. Boulevard Road, Srinagar">
+                        </label>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Phone</span>
+                                <input type="tel" name="phone" value="<?= h((string) ($editMember['phone'] ?? '')) ?>" placeholder="+91 ...">
+                            </label>
+                            <label>
+                                <span>Email</span>
+                                <input type="email" name="email" value="<?= h((string) ($editMember['email'] ?? '')) ?>" placeholder="info@firm.com">
+                            </label>
+                        </div>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Website</span>
+                                <input type="text" name="website" value="<?= h((string) ($editMember['website'] ?? '')) ?>" placeholder="www.firm.com">
+                            </label>
+                            <label>
+                                <span>DoT Approved?</span>
+                                <select name="dot_approved">
+                                    <option value="No"<?= (($editMember['dot_approved'] ?? 'No') === 'No') ? ' selected' : '' ?>>No</option>
+                                    <option value="Yes"<?= (($editMember['dot_approved'] ?? 'No') === 'Yes') ? ' selected' : '' ?>>Yes</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <label>
+                            <span>Directory Badge / Role</span>
+                            <input type="text" name="badge" value="<?= h((string) ($editMember['badge'] ?? '')) ?>" placeholder="e.g. Guild Member, Executive Member">
+                        </label>
+
+                        <div class="actions" style="margin-top:.35rem;">
+                            <button class="button dark-btn" type="submit"><?= $editMember ? 'Save Changes' : 'Add Member to Directory' ?></button>
+                            <?php if ($editMember): ?>
+                                <a class="button outline-dark" href="<?= h($adminUrl) ?>&amp;tab=directory">Cancel</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </aside>
+            </div>
+        <?php elseif ($viewApp): ?>
             <?php $office = $viewApp['office_use'] ?? []; ?>
             <div class="admin-detail-grid">
                 <div class="admin-sheet-col">
@@ -420,15 +972,56 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash):
                         <button class="button dark-btn" type="submit">Save Office Update</button>
                     </form>
 
-                    <form class="card spaced-top-sm admin-danger-box" method="post" action="<?= h($adminUrl) ?>" onsubmit="return confirm('Delete application <?= h((string) $viewApp['ref_id']) ?> permanently?');">
-                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
-                        <input type="hidden" name="admin_action" value="delete_application">
-                        <input type="hidden" name="ref_id" value="<?= h((string) $viewApp['ref_id']) ?>">
-                        <p class="muted-copy">Need to remove a test or duplicate submission?</p>
-                        <button class="button btn-danger" type="submit">Delete Application</button>
-                    </form>
+                    <details class="card spaced-top-sm admin-danger-details">
+                        <summary>Danger Zone · Remove Application</summary>
+                        <form class="admin-danger-box" method="post" action="<?= h($adminUrl) ?>" onsubmit="return confirm('Delete application <?= h((string) $viewApp['ref_id']) ?> permanently?');">
+                            <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                            <input type="hidden" name="admin_action" value="delete_application">
+                            <input type="hidden" name="ref_id" value="<?= h((string) $viewApp['ref_id']) ?>">
+                            <p class="muted-copy">Permanently remove this submission and any uploaded files from the Secretariat archive.</p>
+                            <button class="button btn-danger btn-sm" type="submit">Delete Application</button>
+                        </form>
+                    </details>
                 </aside>
             </div>
+        <?php elseif ($activeTab === 'security'): ?>
+            <section class="admin-security-grid">
+                <div class="card">
+                    <p class="eyebrow">Security · Password</p>
+                    <h3>Change Admin Password</h3>
+                    <p class="muted-copy">Update your current Secretariat login password (minimum 8 characters).</p>
+                    <form class="admin-pw-form" method="post" action="<?= h($adminUrl) ?>&amp;tab=security">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                        <input type="hidden" name="admin_action" value="change_password">
+                        <label>
+                            <span>Current Password</span>
+                            <input type="password" name="current_password" required autocomplete="current-password">
+                        </label>
+                        <div class="field-row">
+                            <label>
+                                <span>New Password (min 8 chars)</span>
+                                <input type="password" name="new_password" minlength="8" required autocomplete="new-password">
+                            </label>
+                            <label>
+                                <span>Confirm New Password</span>
+                                <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
+                            </label>
+                        </div>
+                        <button class="button dark-btn btn-sm" type="submit">Update Password</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <p class="eyebrow">Account Recovery</p>
+                    <h3>Admin Recovery Key</h3>
+                    <p class="muted-copy">Use the Admin Recovery Key on the sign-in page if you ever forget your password. Regenerate below to invalidate the previous recovery key and create a new one.</p>
+                    <form method="post" action="<?= h($adminUrl) ?>&amp;tab=security" class="spaced-top-sm" onsubmit="return confirm('Generate a new Admin Recovery Key? The previous key will stop working.');">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                        <input type="hidden" name="admin_action" value="regenerate_recovery_key">
+                        <button class="button outline-dark btn-sm" type="submit">Regenerate Recovery Key</button>
+                    </form>
+                </div>
+            </section>
         <?php else: ?>
             <?php
             $search = trim((string) ($_GET['q'] ?? ''));
@@ -454,10 +1047,10 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash):
             ?>
 
             <div class="admin-kpi-grid">
-                <div class="card kpi-card"><small>Total Applications</small><strong><?= $counts['total'] ?></strong></div>
-                <div class="card kpi-card"><small>Pending Scrutiny</small><strong><?= $counts['submitted'] ?></strong></div>
-                <div class="card kpi-card"><small>In Review / Ratified</small><strong><?= $counts['review'] ?></strong></div>
-                <div class="card kpi-card"><small>Allotted Members</small><strong><?= $counts['allotted'] ?></strong></div>
+                <div class="card kpi-card kpi-total"><small>Total Applications</small><strong><?= $counts['total'] ?></strong><span>All received submissions</span></div>
+                <div class="card kpi-card kpi-pending"><small>Pending Scrutiny</small><strong><?= $counts['submitted'] ?></strong><span>Awaiting initial check</span></div>
+                <div class="card kpi-card kpi-review"><small>In Review / Ratified</small><strong><?= $counts['review'] ?></strong><span>Scrutiny &amp; inspection</span></div>
+                <div class="card kpi-card kpi-allotted"><small>Allotted Members</small><strong><?= $counts['allotted'] ?></strong><span>Synced to public directory</span></div>
             </div>
 
             <div class="card admin-filter-bar spaced-top-sm">
@@ -467,7 +1060,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash):
                         <input type="hidden" name="status" value="<?= h($filterStatus) ?>">
                     <?php endif; ?>
                     <input type="search" name="q" value="<?= h($search) ?>" placeholder="Search by Firm Name, Ref ID, PAN, GST, or Rep...">
-                    <button class="button dark-btn" type="submit">Search</button>
+                    <button class="button dark-btn btn-sm" type="submit">Search</button>
                 </form>
                 <div class="status-filter-pills">
                     <?php foreach (array_merge(['All'], ttigStatuses()) as $st): ?>
@@ -480,7 +1073,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash):
                 <div class="card spaced-top-sm empty-state">
                     <h3>No membership applications found</h3>
                     <p class="muted-copy">Applications submitted through the online PDF-format form will appear here for scrutiny, inspection, and allotment.</p>
-                    <a class="button dark-btn" href="<?= h($siteRoot) ?>?page=apply">Open Application Form</a>
+                    <a class="button dark-btn btn-sm" href="<?= h($siteRoot) ?>?page=apply">Open Application Form</a>
                 </div>
             <?php else: ?>
                 <div class="admin-table-wrap spaced-top-sm">
@@ -525,7 +1118,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash):
                                         <?php endif; ?>
                                     </td>
                                     <td data-label="Action">
-                                        <a class="button dark-btn btn-sm" href="<?= h($adminUrl) ?>&amp;view=<?= h(rawurlencode((string) ($app['ref_id'] ?? ''))) ?>">Review / Print</a>
+                                        <a class="button outline-dark btn-sm" href="<?= h($adminUrl) ?>&amp;view=<?= h(rawurlencode((string) ($app['ref_id'] ?? ''))) ?>">Review / Print</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -533,44 +1126,9 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash):
                     </table>
                 </div>
             <?php endif; ?>
-
-            <section class="admin-security-grid spaced-top-sm">
-                <div class="card">
-                    <p class="eyebrow">Security · Password</p>
-                    <h3>Change Admin Password</h3>
-                    <form class="admin-pw-form" method="post" action="<?= h($adminUrl) ?>">
-                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
-                        <input type="hidden" name="admin_action" value="change_password">
-                        <label>
-                            <span>Current Password</span>
-                            <input type="password" name="current_password" required autocomplete="current-password">
-                        </label>
-                        <div class="field-row">
-                            <label>
-                                <span>New Password (min 8 chars)</span>
-                                <input type="password" name="new_password" minlength="8" required autocomplete="new-password">
-                            </label>
-                            <label>
-                                <span>Confirm New Password</span>
-                                <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
-                            </label>
-                        </div>
-                        <button class="button dark-btn btn-sm" type="submit">Update Password</button>
-                    </form>
-                </div>
-
-                <div class="card">
-                    <p class="eyebrow">Account Recovery</p>
-                    <h3>Admin Recovery Key</h3>
-                    <p class="muted-copy">Use the Admin Recovery Key on the sign-in page if you ever forget your password. Regenerate below to invalidate the previous recovery key and create a new one.</p>
-                    <form method="post" action="<?= h($adminUrl) ?>" class="spaced-top-sm" onsubmit="return confirm('Generate a new Admin Recovery Key? The previous key will stop working.');">
-                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
-                        <input type="hidden" name="admin_action" value="regenerate_recovery_key">
-                        <button class="button outline-dark btn-sm" type="submit">Regenerate Recovery Key</button>
-                    </form>
-                </div>
-            </section>
         <?php endif; ?>
+            </div>
+        </div>
     </div>
     <?php
 }

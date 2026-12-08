@@ -99,6 +99,117 @@
         docChecks.forEach((el) => el.addEventListener('change', updateDocs));
     }
 
+    // Shared instant filter for Directory & Updates grids
+    const initFilterableGrid = ({
+        rootSelector,
+        searchSelector,
+        pillSelector,
+        pillAttr,
+        cardSelector,
+        cardFilterAttr,
+        countSelector,
+        emptySelector,
+        resetSelector,
+        nounSingular,
+        nounPlural,
+    }) => {
+        const root = document.querySelector(rootSelector);
+        if (!root) {
+            return;
+        }
+        const searchInput = searchSelector ? root.querySelector(searchSelector) : null;
+        const pills = Array.from(root.querySelectorAll(pillSelector));
+        const cards = Array.from(root.querySelectorAll(cardSelector));
+        const countEl = countSelector ? root.querySelector(countSelector) : null;
+        const emptyEl = emptySelector ? root.querySelector(emptySelector) : null;
+        const resetLink = resetSelector ? root.querySelector(resetSelector) : null;
+
+        if (!cards.length) {
+            return;
+        }
+
+        const activePill = pills.find((link) => link.classList.contains('is-active'));
+        let activeValue = activePill ? (activePill.getAttribute(pillAttr) || 'All') : 'All';
+
+        const applyFilter = () => {
+            const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+            let visible = 0;
+
+            cards.forEach((card) => {
+                const cardVal = card.getAttribute(cardFilterAttr) || '';
+                const haystack = (card.getAttribute('data-search') || '').toLowerCase();
+                const catOk = activeValue === 'All' || cardVal === activeValue;
+                const queryOk = !query || haystack.includes(query);
+                const show = catOk && queryOk;
+                card.hidden = !show;
+                if (show) {
+                    visible++;
+                }
+            });
+
+            if (countEl) {
+                const total = cards.length;
+                countEl.textContent = `Showing ${visible} of ${total} ${total === 1 ? nounSingular : nounPlural}`;
+            }
+            if (emptyEl) {
+                emptyEl.hidden = visible > 0;
+            }
+        };
+
+        if (searchInput) {
+            searchInput.addEventListener('input', applyFilter);
+        }
+
+        pills.forEach((link) => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                activeValue = link.getAttribute(pillAttr) || 'All';
+                pills.forEach((item) => item.classList.toggle('is-active', item === link));
+                applyFilter();
+            });
+        });
+
+        if (resetLink) {
+            resetLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                activeValue = 'All';
+                if (searchInput) {
+                    searchInput.value = '';
+                }
+                pills.forEach((item) => item.classList.toggle('is-active', item.getAttribute(pillAttr) === 'All'));
+                applyFilter();
+            });
+        }
+    };
+
+    initFilterableGrid({
+        rootSelector: '[data-directory-root]',
+        searchSelector: '[data-directory-search]',
+        pillSelector: '[data-directory-cat]',
+        pillAttr: 'data-directory-cat',
+        cardSelector: '[data-directory-card]',
+        cardFilterAttr: 'data-category',
+        countSelector: '[data-directory-count]',
+        emptySelector: '[data-directory-empty]',
+        resetSelector: '[data-directory-reset]',
+        nounSingular: 'member',
+        nounPlural: 'members',
+    });
+
+    initFilterableGrid({
+        rootSelector: '[data-updates-root]',
+        searchSelector: '[data-updates-search]',
+        pillSelector: '[data-update-type]',
+        pillAttr: 'data-update-type',
+        cardSelector: '[data-update-card]',
+        cardFilterAttr: 'data-type',
+        countSelector: '[data-updates-count]',
+        emptySelector: '[data-updates-empty]',
+        resetSelector: '[data-updates-reset]',
+        nounSingular: 'update',
+        nounPlural: 'updates',
+    });
+
     // Contact / Enquiry composer (opens pre-filled email or copies enquiry)
     const enquiryForm = document.querySelector('[data-enquiry-form]');
     if (enquiryForm) {

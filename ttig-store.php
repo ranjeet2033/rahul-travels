@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 const TTIG_APP_FILE = __DIR__.'/data/applications.json';
+const TTIG_MEMBERS_FILE = __DIR__.'/data/members.json';
+const TTIG_UPDATES_FILE = __DIR__.'/data/updates.json';
 const TTIG_UPLOAD_DIR = __DIR__.'/data/uploads';
 const TTIG_ADMIN_CONFIG = __DIR__.'/data/admin-config.php';
 
@@ -38,12 +40,12 @@ function ttigStatuses(): array
     return ['Submitted', 'Scrutinized', 'Inspected', 'Ratified', 'Allotted', 'Rejected'];
 }
 
-function ttigLoadApplications(): array
+function ttigLoadJsonFile(string $file): array
 {
-    if (!is_file(TTIG_APP_FILE)) {
+    if (!is_file($file)) {
         return [];
     }
-    $fp = fopen(TTIG_APP_FILE, 'rb');
+    $fp = fopen($file, 'rb');
     if ($fp === false) {
         return [];
     }
@@ -58,16 +60,17 @@ function ttigLoadApplications(): array
     return is_array($data) ? $data : [];
 }
 
-function ttigSaveApplications(array $apps): bool
+function ttigSaveJsonFile(string $file, array $records): bool
 {
-    if (!is_dir(__DIR__.'/data')) {
-        mkdir(__DIR__.'/data', 0755, true);
+    $dir = dirname($file);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
     }
-    $json = json_encode(array_values($apps), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $json = json_encode(array_values($records), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($json === false) {
         return false;
     }
-    $tmp = TTIG_APP_FILE.'.tmp.'.bin2hex(random_bytes(4));
+    $tmp = $file.'.tmp.'.bin2hex(random_bytes(4));
     $fp = fopen($tmp, 'wb');
     if ($fp === false) {
         return false;
@@ -83,7 +86,206 @@ function ttigSaveApplications(array $apps): bool
         @unlink($tmp);
         return false;
     }
-    return rename($tmp, TTIG_APP_FILE);
+    return rename($tmp, $file);
+}
+
+function ttigLoadApplications(): array
+{
+    return ttigLoadJsonFile(TTIG_APP_FILE);
+}
+
+function ttigSaveApplications(array $apps): bool
+{
+    return ttigSaveJsonFile(TTIG_APP_FILE, $apps);
+}
+
+function ttigLoadDirectoryMembers(): array
+{
+    return ttigLoadJsonFile(TTIG_MEMBERS_FILE);
+}
+
+function ttigSaveDirectoryMembers(array $members): bool
+{
+    return ttigSaveJsonFile(TTIG_MEMBERS_FILE, $members);
+}
+
+function ttigLoadUpdates(array $defaults = []): array
+{
+    if (!is_file(TTIG_UPDATES_FILE)) {
+        return $defaults;
+    }
+    return ttigLoadJsonFile(TTIG_UPDATES_FILE);
+}
+
+function ttigSaveUpdates(array $updates): bool
+{
+    return ttigSaveJsonFile(TTIG_UPDATES_FILE, $updates);
+}
+
+function ttigGenerateUpdateId(array $existing): string
+{
+    $max = 0;
+    foreach ($existing as $item) {
+        $id = (string) ($item['id'] ?? '');
+        if (preg_match('/^UPD-(\d+)$/', $id, $matches)) {
+            $num = (int) $matches[1];
+            if ($num > $max) {
+                $max = $num;
+            }
+        }
+    }
+    return sprintf('UPD-%04d', $max + 1);
+}
+
+function ttigNormalizeUpdateType(string $raw): string
+{
+    $val = ucfirst(strtolower(trim($raw)));
+    return in_array($val, ['Notice', 'Post', 'News', 'Event'], true) ? $val : 'Notice';
+}
+
+function ttigGetPublicUpdates(array $defaults = []): array
+{
+    $items = array_values(array_filter(
+        ttigLoadUpdates($defaults),
+        static fn (array $item): bool => ($item['published'] ?? true) !== false && trim((string) ($item['title'] ?? '')) !== ''
+    ));
+    usort($items, static function (array $a, array $b): int {
+        $pinA = !empty($a['pinned']) ? 1 : 0;
+        $pinB = !empty($b['pinned']) ? 1 : 0;
+        if ($pinA !== $pinB) {
+            return $pinB <=> $pinA;
+        }
+        return strcmp((string) ($b['updated_at'] ?? ''), (string) ($a['updated_at'] ?? ''));
+    });
+    return $items;
+}
+
+function ttigGenerateMemberId(array $existing): string
+{
+    $max = 0;
+    foreach ($existing as $m) {
+        $id = (string) ($m['id'] ?? '');
+        if (preg_match('/^MEM-(\d+)$/', $id, $matches)) {
+            $num = (int) $matches[1];
+            if ($num > $max) {
+                $max = $num;
+            }
+        }
+    }
+    return sprintf('MEM-%04d', $max + 1);
+}
+
+function ttigNormalizeDirectoryCategory(string $raw): string
+{
+    $val = strtolower(trim($raw));
+    if ($val === '') {
+        return 'Other Tourism Services';
+    }
+    if (str_contains($val, 'travel') || str_contains($val, 'tour')) {
+        return 'Travel Agents & Tour Operators';
+    }
+    if (str_contains($val, 'hotel') || str_contains($val, 'houseboat') || str_contains($val, 'resort') || str_contains($val, 'camp')) {
+        return 'Hotels, Houseboats & Resorts';
+    }
+    if (str_contains($val, 'handicraft') || str_contains($val, 'dry fruit') || str_contains($val, 'craft')) {
+        return 'Handicrafts & Dry Fruits';
+    }
+    if (str_contains($val, 'transport') || str_contains($val, 'airline') || str_contains($val, 'aviation')) {
+        return 'Transport & Aviation';
+    }
+    return 'Other Tourism Services';
+}
+
+function ttigBuildPublicDirectory(array $founders): array
+{
+    $entries = [];
+    $seenFirms = [];
+    $normFirm = static fn (string $name): string => strtolower(trim((string) preg_replace('/\s+/', ' ', $name)));
+
+    foreach (ttigLoadDirectoryMembers() as $m) {
+        $firm = trim((string) ($m['firm_name'] ?? ''));
+        if ($firm === '') {
+            continue;
+        }
+        $seenFirms[$normFirm($firm)] = true;
+        $entries[] = [
+            'firm_name' => $firm,
+            'category' => ttigNormalizeDirectoryCategory((string) ($m['category'] ?? '')),
+            'representative' => trim((string) ($m['representative'] ?? '')),
+            'membership_no' => trim((string) ($m['membership_no'] ?? '')),
+            'member_since' => trim((string) ($m['member_since'] ?? '')),
+            'location' => trim((string) ($m['location'] ?? '')),
+            'phone' => trim((string) ($m['phone'] ?? '')),
+            'email' => trim((string) ($m['email'] ?? '')),
+            'website' => trim((string) ($m['website'] ?? '')),
+            'dot_approved' => trim((string) ($m['dot_approved'] ?? '')),
+            'badge' => trim((string) ($m['badge'] ?? '')) ?: 'Guild Member',
+            'source' => 'directory',
+        ];
+    }
+
+    foreach (ttigLoadApplications() as $app) {
+        $office = $app['office_use'] ?? [];
+        if (($office['status'] ?? '') !== 'Allotted') {
+            continue;
+        }
+        $firm = trim((string) ($app['firm_name'] ?? ''));
+        if ($firm === '' || isset($seenFirms[$normFirm($firm)])) {
+            continue;
+        }
+        $seenFirms[$normFirm($firm)] = true;
+        $reps = [];
+        foreach ((array) ($app['representatives'] ?? []) as $rep) {
+            $rName = trim((string) ($rep['name'] ?? ''));
+            if ($rName !== '') {
+                $reps[] = $rName;
+            }
+        }
+        $ratifiedYear = '';
+        if (!empty($office['ratified_on']) && preg_match('/^(\d{4})/', (string) $office['ratified_on'], $ym)) {
+            $ratifiedYear = $ym[1];
+        } elseif (!empty($app['submitted_at']) && preg_match('/^(\d{4})/', (string) $app['submitted_at'], $ym)) {
+            $ratifiedYear = $ym[1];
+        }
+        $entries[] = [
+            'firm_name' => $firm,
+            'category' => ttigNormalizeDirectoryCategory((string) ($app['business_line'] ?? '')),
+            'representative' => implode(', ', $reps),
+            'membership_no' => trim((string) ($office['membership_no'] ?? '')),
+            'member_since' => $ratifiedYear,
+            'location' => trim((string) ($app['registered_address'] ?? '')),
+            'phone' => trim((string) ($app['company_phone'] ?? '')),
+            'email' => trim((string) ($app['company_email'] ?? '')),
+            'website' => trim((string) ($app['company_website'] ?? '')),
+            'dot_approved' => trim((string) ($app['dot_approved'] ?? '')),
+            'badge' => 'Allotted Member',
+            'source' => 'application',
+        ];
+    }
+
+    foreach ($founders as $founder) {
+        $firm = trim((string) ($founder['firm'] ?? ''));
+        if ($firm === '' || isset($seenFirms[$normFirm($firm)])) {
+            continue;
+        }
+        $seenFirms[$normFirm($firm)] = true;
+        $entries[] = [
+            'firm_name' => $firm,
+            'category' => 'Travel Agents & Tour Operators',
+            'representative' => trim((string) ($founder['name'] ?? '')),
+            'membership_no' => '',
+            'member_since' => '2013',
+            'location' => 'Jammu & Kashmir',
+            'phone' => '',
+            'email' => '',
+            'website' => '',
+            'dot_approved' => '',
+            'badge' => trim((string) ($founder['role'] ?? 'Founding Member')),
+            'source' => 'founder',
+        ];
+    }
+
+    return $entries;
 }
 
 function ttigFindApplication(string $refId): ?array

@@ -7,17 +7,27 @@ $nav = [
     'activities' => 'Our Work',
     'leadership' => 'Leadership',
     'membership' => 'Membership',
+    'directory' => 'Directory',
+    'updates' => 'News & Notices',
     'contact' => 'Contact',
 ];
 
 $siteMeta = [
-    'name' => 'TTIG Kashmir',
+    'name' => 'TTIG',
     'fullName' => 'Tourist Trade Interest Guild',
     'established' => '1 April 2013',
     'tagline' => 'Together for Unity · Together for Growth · Together for Tourism',
     'formMotto' => 'One Guild, One Vision, Stronger Tourism Industry',
     'footerLine' => 'Protecting the Travel Trade. Promoting Tourism. Building a Stronger Jammu & Kashmir.',
     'website' => 'www.ttigkashmir.com',
+];
+
+$directoryCategories = [
+    'Travel Agents & Tour Operators',
+    'Hotels, Houseboats & Resorts',
+    'Handicrafts & Dry Fruits',
+    'Transport & Aviation',
+    'Other Tourism Services',
 ];
 
 $highlights = [
@@ -276,4 +286,57 @@ $contactDetails = [
         ['label' => 'Membership Desk', 'address' => 'contact@ttigkashmir.com'],
     ],
     'hours' => 'Monday – Saturday · 10:00 AM to 5:30 PM IST',
+];
+
+$updateTypes = ['Notice', 'Post', 'News', 'Event'];
+
+$defaultUpdates = [
+    [
+        'id' => 'UPD-0001',
+        'type' => 'Notice',
+        'title' => 'Online Membership Applications & Scrutiny Process',
+        'date_label' => 'Official Circular',
+        'venue' => 'TTIG Head Office, Boulevard Road, Srinagar',
+        'summary' => 'Prospective travel agents, tour operators, hoteliers, houseboat owners, and allied tourism businesses can submit the 18-field Membership Application Form online and submit signed physical copies with proposer and seconder endorsements at the Secretariat.',
+        'pinned' => true,
+        'published' => true,
+        'target_page' => 'apply',
+        'target_label' => 'Apply Online',
+    ],
+    [
+        'id' => 'UPD-0002',
+        'type' => 'Notice',
+        'title' => 'Annual Subscription & Entrance Fee Confirmation',
+        'date_label' => 'April – March Term',
+        'venue' => 'Secretariat Membership Desk',
+        'summary' => 'Annual membership subscription is ₹5,000 per year (April to March). Applicants are requested to confirm the applicable one-time entrance fee with the TTIG office on Boulevard Road prior to remitting payment.',
+        'pinned' => false,
+        'published' => true,
+        'target_page' => 'membership',
+        'target_label' => 'View Fee & Eligibility',
+    ],
+    [
+        'id' => 'UPD-0003',
+        'type' => 'News',
+        'title' => 'TTIG Public Membership Directory & Digital Portal Live',
+        'date_label' => 'Guild Announcement',
+        'venue' => 'Jammu & Kashmir Wide',
+        'summary' => 'TTIG has launched its unified digital portal featuring an online membership application workflow, Managing Committee scrutiny tracking, and a searchable public Membership Directory for verified tourism firms.',
+        'pinned' => false,
+        'published' => true,
+        'target_page' => 'directory',
+        'target_label' => 'Browse Directory',
+    ],
+    [
+        'id' => 'UPD-0004',
+        'type' => 'Event',
+        'title' => 'General Body & Travel Trade Consultation Forums',
+        'date_label' => 'Periodic Guild Forum',
+        'venue' => 'Srinagar · TTIG Secretariat',
+        'summary' => 'Regular general body meetings and industry roundtable discussions addressing seasonal tourism readiness, policy representation, B2B networking, and member welfare across Jammu & Kashmir.',
+        'pinned' => false,
+        'published' => true,
+        'target_page' => 'activities',
+        'target_label' => 'View Guild Work',
+    ],
 ];
