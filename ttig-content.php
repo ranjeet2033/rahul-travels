@@ -1,0 +1,279 @@
+<?php
+declare(strict_types=1);
+
+$nav = [
+    '' => 'Home',
+    'about' => 'About',
+    'activities' => 'Our Work',
+    'leadership' => 'Leadership',
+    'membership' => 'Membership',
+    'contact' => 'Contact',
+];
+
+$siteMeta = [
+    'name' => 'TTIG Kashmir',
+    'fullName' => 'Tourist Trade Interest Guild',
+    'established' => '1 April 2013',
+    'tagline' => 'Together for Unity · Together for Growth · Together for Tourism',
+    'formMotto' => 'One Guild, One Vision, Stronger Tourism Industry',
+    'footerLine' => 'Protecting the Travel Trade. Promoting Tourism. Building a Stronger Jammu & Kashmir.',
+    'website' => 'www.ttigkashmir.com',
+];
+
+$highlights = [
+    ['value' => '2013', 'label' => 'Established 1 April 2013 in Srinagar'],
+    ['value' => 'J&K Wide', 'label' => 'Constitutional area of operation'],
+    ['value' => '7 Core', 'label' => 'Trade protection & growth objectives'],
+    ['value' => '2-Year', 'label' => 'Democratic Managing Committee term'],
+];
+
+$about = [
+    'Tourist Trade Interest Guild (TTIG) is a travel trade organisation established on 1 April 2013 with the objective of promoting, protecting and strengthening the travel and tourism trade across Jammu & Kashmir.',
+    'TTIG provides a common platform for travel agents, tour operators, Hotel & Houseboat Owners, Handicraft & Dryfruit Showroom owners and other professionals engaged in the tourism industry to work collectively towards the growth and development of the sector.',
+    'The organisation was formed with a vision to safeguard the interests of the travel trade, promote fair and equitable business practices, encourage professional cooperation and represent the collective concerns of tourism stakeholders.',
+    'TTIG believes that a united travel trade is essential for building a strong, responsible and sustainable tourism industry. It operates with an apolitical, secular, non-sectarian and non-regional approach, welcoming cooperation and collective participation in furtherance of its objectives.',
+];
+
+$tradeSectors = [
+    [
+        'tag' => 'Core Trade',
+        'title' => 'Travel Agents & Tour Operators',
+        'desc' => 'Licensed inbound, domestic, and adventure tour operators and travel agencies dedicated to curating safe, authentic Jammu & Kashmir journeys.',
+    ],
+    [
+        'tag' => 'Hospitality',
+        'title' => 'Hotels, Houseboats & Resorts',
+        'desc' => 'Heritage houseboats on Dal and Nigeen Lakes, boutique hotels, mountain resorts, and eco-camps upholding Kashmir’s renowned hospitality.',
+    ],
+    [
+        'tag' => 'Craft & Heritage',
+        'title' => 'Handicrafts & Dry Fruit Showrooms',
+        'desc' => 'Authentic Kashmiri artisans, Pashmina and walnut-wood emporiums, and saffron & dry fruit houses committed to fair trade and quality.',
+    ],
+    [
+        'tag' => 'Mobility',
+        'title' => 'Transport & Aviation Partners',
+        'desc' => 'Tourist fleet operators, regional transport providers, and airline ticketing partners enabling seamless connectivity across the region.',
+    ],
+];
+
+$founders = [
+    [
+        'num' => '01',
+        'name' => 'Mr. Mohammad Akram Siah',
+        'firm' => 'M/s Meena Travels Pvt. Ltd.',
+        'role' => 'Founding Chairman',
+    ],
+    [
+        'num' => '02',
+        'name' => 'Mr. Nazir Ahmad Gosani',
+        'firm' => 'M/s Johansen Travel Agency',
+        'role' => 'Past Chairman',
+    ],
+    [
+        'num' => '03',
+        'name' => 'Mr. Mohammad Sidq Kolu',
+        'firm' => 'M/s Viva Destinations Pvt. Ltd.',
+        'role' => 'Founding Member',
+    ],
+    [
+        'num' => '04',
+        'name' => 'Mr. Ghulam Nabi Reshi',
+        'firm' => 'M/s Travel Wizard India',
+        'role' => 'Founding Member',
+    ],
+];
+
+$vision = [
+    'To build a united, professionally empowered and progressive travel trade community that contributes towards the sustainable growth of tourism in Jammu & Kashmir.',
+    'We envision an industry where tourism professionals work together with mutual respect, ethical values, transparency and a shared commitment to progress.',
+];
+
+$mission = [
+    'To work for the growth, development and promotion of the travel and tourism trade.',
+    'To safeguard, watch and protect the interests of travel agents and others engaged in tourist trade.',
+    'To address matters concerning the tourism industry and initiate appropriate action.',
+    'To promote just and equitable principles in the tourist trade.',
+    'To encourage cooperation, understanding and harmony among tourism professionals.',
+    'To represent the travel trade before government bodies, councils, committees and other institutions.',
+    'To encourage responsible tourism and the protection of natural resources.',
+    'To strengthen the professional and business environment for tourism stakeholders.',
+];
+
+$objectives = [
+    [
+        'code' => 'A',
+        'title' => 'Protection of Travel Trade Interests',
+        'desc' => 'To safeguard the rights, interests and professional concerns of travel agents and other tourism stakeholders.',
+    ],
+    [
+        'code' => 'B',
+        'title' => 'Industry Representation',
+        'desc' => 'To represent the tourism trade before government departments, councils, committees, commissions and other relevant institutions.',
+    ],
+    [
+        'code' => 'C',
+        'title' => 'Dispute Resolution & Harmony',
+        'desc' => 'To encourage friendly relations among members, address disputes and promote mutual understanding and cooperation within the trade.',
+    ],
+    [
+        'code' => 'D',
+        'title' => 'Ethical Business Practices',
+        'desc' => 'To establish, propagate and encourage just and equitable principles in the tourist trade.',
+    ],
+    [
+        'code' => 'E',
+        'title' => 'Tourism Development',
+        'desc' => 'To support initiatives and measures that contribute to the growth, development and promotion of tourism in Jammu & Kashmir.',
+    ],
+    [
+        'code' => 'F',
+        'title' => 'Collaboration & Institutional Partnerships',
+        'desc' => 'To cooperate with other societies, associations, companies and organisations having similar objectives.',
+    ],
+    [
+        'code' => 'G',
+        'title' => 'Awareness & Publications',
+        'desc' => 'To publish and distribute brochures, circulars, magazines and other tourism-related materials for the benefit of the industry and its members.',
+    ],
+];
+
+$activities = [
+    [
+        'title' => 'Travel Trade Meetings & Industry Discussions',
+        'desc' => 'Regular general body and trade forums addressing seasonal readiness, policy changes, and sector challenges.',
+    ],
+    [
+        'title' => 'Tourism Promotion & Destination Marketing',
+        'desc' => 'Coordinated showcasing of Jammu & Kashmir’s diverse destinations across domestic and international travel circuits.',
+    ],
+    [
+        'title' => 'B2B Networking & Business Development',
+        'desc' => 'Structured networking linking local DMCs, hoteliers, houseboats, and national travel partners.',
+    ],
+    [
+        'title' => 'Industry Representation & Advocacy',
+        'desc' => 'Collective dialogue with tourism departments, regulatory bodies, and administrative councils.',
+    ],
+    [
+        'title' => 'Professional Development & Knowledge Sharing',
+        'desc' => 'Workshops, digital readiness sessions, and capacity-building programmes for member agencies.',
+    ],
+    [
+        'title' => 'Members’ Welfare & Support Initiatives',
+        'desc' => 'Dedicated guild support, mediation channels, and fraternity solidarity during industry disruptions.',
+    ],
+    [
+        'title' => 'Promotion of Ethical Business Practices',
+        'desc' => 'Upholding transparent pricing, fair trade standards, and visitor trust across all member businesses.',
+    ],
+    [
+        'title' => 'Cooperation with Tourism Departments',
+        'desc' => 'Collaborative planning with government authorities and allied associations such as TASK, TAAK, JKTA, TAAI, TAFI, IATA, IATO, and ADTOI.',
+    ],
+    [
+        'title' => 'Tourism Awareness & Conservation',
+        'desc' => 'Encouraging eco-conscious travel practices and preserving Kashmir’s fragile lakes, valleys, and heritage.',
+    ],
+];
+
+$commitmentPillars = [
+    ['pillar' => 'Unity', 'desc' => 'Bringing tourism professionals together on a common platform.'],
+    ['pillar' => 'Integrity', 'desc' => 'Encouraging honesty, transparency and ethical business practices.'],
+    ['pillar' => 'Representation', 'desc' => 'Giving the travel trade a collective voice.'],
+    ['pillar' => 'Cooperation', 'desc' => 'Building stronger relationships among tourism stakeholders.'],
+    ['pillar' => 'Development', 'desc' => 'Working towards the progress of the entire tourism industry.'],
+    ['pillar' => 'Sustainability', 'desc' => 'Supporting the protection of Kashmir’s natural resources and tourism heritage.'],
+];
+
+$roadmap = [
+    'Strengthening organisational membership and participation.',
+    'Establishing effective member welfare and grievance support mechanisms.',
+    'Promoting Kashmir tourism in national and international markets.',
+    'Encouraging modern technology, artificial intelligence and digital transformation.',
+    'Organising professional workshops, seminars and networking events.',
+    'Strengthening coordination with government authorities and tourism departments.',
+    'Promoting ethical and transparent business practices.',
+    'Encouraging sustainable tourism and conservation of natural resources.',
+    'Building stronger relationships with national tourism associations and industry institutions.',
+];
+
+$guildMessage = [
+    'Tourism is more than an industry; it is a collective responsibility and an important pillar of the economic development of Jammu & Kashmir.',
+    'TTIG believes that the progress of the tourism sector depends on the unity, integrity and active participation of its stakeholders.',
+    'Since its establishment in 2013, the organisation’s fundamental objective has remained to protect the interests of the tourist trade and contribute towards the growth and development of tourism.',
+    'With the guidance of its founding members, commitment of its leadership and active participation of its members, TTIG looks forward to building a stronger, more united and professionally empowered tourism fraternity.',
+];
+
+$leadership = [
+    'Executive Leadership' => [
+        ['name' => 'Mr. Zahoor Ahmad Karnai', 'role' => 'Chairman', 'initials' => 'ZK'],
+        ['name' => 'Mr. Bashir Ahmad Karnai', 'role' => 'Vice Chairman', 'initials' => 'BK'],
+        ['name' => 'Mr. Shahji Shakil', 'role' => 'General Secretary', 'initials' => 'SS'],
+        ['name' => 'Mr. Momin Wani', 'role' => 'Joint Secretary', 'initials' => 'MW'],
+        ['name' => 'Mr. Shaqoor Ahmad Sheikh', 'role' => 'Treasurer', 'initials' => 'SA'],
+    ],
+    'Founding Leadership & Managing Committee' => [
+        ['name' => 'Mr. Mohammad Akram Khan Siah', 'role' => 'Founding Member · Former Chairman · Managing Committee Member', 'initials' => 'AS'],
+        ['name' => 'Mr. Mohammad Shafi Wangnoo', 'role' => 'Managing Committee Member', 'initials' => 'SW'],
+        ['name' => 'Mr. Manzoor Ahmad Pakhtoon', 'role' => 'Managing Committee Member', 'initials' => 'MP'],
+    ],
+];
+
+$governanceStructure = [
+    'Chairman',
+    'Vice Chairman',
+    'General Secretary',
+    'Joint Secretary',
+    'Treasurer',
+    'Executive Members / Management Committee Members',
+];
+
+$eligibility = [
+    ['title' => 'Jammu & Kashmir Base', 'detail' => 'Travel Agents, Tour Operators, or Tourism Service Providers must be based in Jammu & Kashmir.'],
+    ['title' => '2+ Years Operations', 'detail' => 'Should have completed at least two years of continuous operations in the travel business.'],
+    ['title' => '150 sq. ft. Dedicated Office', 'detail' => 'Must maintain a dedicated travel office of minimum 150 sq. ft. (shared offices with other businesses do not qualify).'],
+    ['title' => '04+ Dedicated Staff', 'detail' => 'Must employ a minimum of 04 full-time staff members dedicated solely to the travel business.'],
+];
+
+$documents = [
+    'Completed application form with seal and signatures of Introducer / Proposer and Supporter / Seconder (two existing TTIG members).',
+    'Copy of Permanent Account Number (PAN) Card (Mandatory).',
+    'Copy of Company Registration Certificate / MOA / Partnership Deed (where applicable).',
+    'Copy of GST Registration Certificate (Mandatory) and proof of business vintage (e.g., GST, bank account copy, or utility bill).',
+    'Two passport-size photographs for each of the two Authorised Representatives (with DOB, anniversary, blood group, and contact details).',
+    'Latest certificates of Department of Tourism approval or allied association memberships (TASK, TAAK, JKTA, TAAI, TAFI, IATA, IATO, ADTOI), if applicable.',
+];
+
+$declarationClauses = [
+    'A' => 'Agree to intimate the association in writing within three months of any change in present ownership of the firm/company.',
+    'B' => 'Understand that an application for membership may be rejected without assigning any reason whatsoever.',
+    'C' => 'Declare that all information provided in the application is true and correct to the applicant’s knowledge and belief.',
+    'D' => 'Agree to accept and abide by all decisions taken by the Executive Council from time to time.',
+    'E' => 'Agree that in case of any dispute or argument, the decision of the Executive Council will be final and binding.',
+];
+
+$officeScrutinySteps = [
+    'Application Scrutiny' => 'Initial verification of form completeness, eligibility criteria, and mandatory proofs by Scrutiny Members.',
+    'Office Inspection' => 'Physical verification of dedicated 150+ sq. ft. office space and minimum 4 full-time travel staff.',
+    'Committee Ratification' => 'Formal review and ratification at the Managing Committee meeting under the constitutional quorum.',
+    'Allotment & Certificate' => 'Membership number allotment by the General Secretary and official TTIG Certificate issuance.',
+];
+
+$contactDetails = [
+    'addressLines' => [
+        'Opposite Hotel Senorita',
+        'Near SICOP Building',
+        'Boulevard Road, Srinagar',
+        'Kashmir, Jammu & Kashmir',
+    ],
+    'phones' => [
+        ['label' => '+91 70066 55272', 'href' => 'tel:+917006655272'],
+        ['label' => '0194-2474044', 'href' => 'tel:+911942474044'],
+    ],
+    'emails' => [
+        ['label' => 'General Enquiries', 'address' => 'ttigkashmir@gmail.com'],
+        ['label' => 'Membership Desk', 'address' => 'contact@ttigkashmir.com'],
+    ],
+    'hours' => 'Monday – Saturday · 10:00 AM to 5:30 PM IST',
+];

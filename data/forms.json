@@ -1,0 +1,705 @@
+{
+ "offer-request": {
+  "client_mobile": {
+   "type": "tel",
+   "label": "Client Mobile Number",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Mobile Number"
+  },
+  "client_email": {
+   "type": "email",
+   "label": "Client Email",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Email Address"
+  },
+  "client_name": {
+   "type": "text",
+   "label": "Client Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Client Name"
+  },
+  "guest_name": {
+   "type": "text",
+   "label": "Guest Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Guest Name"
+  },
+  "guest_mobile": {
+   "type": "tel",
+   "label": "Guest Mobile Number",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Guest Mobile"
+  },
+  "vehicle_id": {
+   "type": "select",
+   "label": "Vehicle",
+   "required": true,
+   "options": [
+    [
+     "1",
+     "Swift Dzire"
+    ],
+    [
+     "2",
+     "Crysta"
+    ],
+    [
+     "4",
+     "Toyota Vellfire"
+    ],
+    [
+     "5",
+     "Mercedes S Class Benz"
+    ],
+    [
+     "6",
+     "Mercedes E Class Benz"
+    ],
+    [
+     "7",
+     "Urbania"
+    ],
+    [
+     "8",
+     "Tempo Traveller"
+    ],
+    [
+     "9",
+     "Fortuner"
+    ],
+    [
+     "10",
+     "Hycross"
+    ],
+    [
+     "11",
+     "Ertiga"
+    ],
+    [
+     "12",
+     "Nexon"
+    ],
+    [
+     "13",
+     "Driver"
+    ]
+   ],
+   "placeholder": ""
+  },
+  "source": {
+   "type": "city",
+   "label": "Source",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "destination": {
+   "type": "select",
+   "label": "Destination",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "desired_fare": {
+   "type": "number",
+   "label": "Desired Fare",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Desired Fare"
+  },
+  "travelling_date": {
+   "type": "date",
+   "label": "Travelling Date",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "start_time": {
+   "type": "time",
+   "label": "Start Time",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "pickup_point": {
+   "type": "text",
+   "label": "Pick Up Point",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Pickup Point"
+  },
+  "drop_point": {
+   "type": "text",
+   "label": "Drop Point",
+   "required": false,
+   "options": [],
+   "placeholder": "Enter Drop Point"
+  },
+  "additional_notes": {
+   "type": "textarea",
+   "label": "Additional Notes",
+   "required": false,
+   "options": [],
+   "placeholder": "Any special requirements or additional information"
+  }
+ },
+ "partner/register": {
+  "name": {
+   "type": "text",
+   "label": "Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your name"
+  },
+  "phone": {
+   "type": "tel",
+   "label": "Phone",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter mobile number"
+  },
+  "city": {
+   "type": "text",
+   "label": "City",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your city"
+  }
+ },
+ "contact": {
+  "first_name": {
+   "type": "text",
+   "label": "First Name",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "last_name": {
+   "type": "text",
+   "label": "Last Name",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "email": {
+   "type": "email",
+   "label": "Email Address",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "phone": {
+   "type": "tel",
+   "label": "Phone Number",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "subject": {
+   "type": "select",
+   "label": "Subject",
+   "required": true,
+   "options": [
+    [
+     "booking_inquiry",
+     "Booking Inquiry"
+    ],
+    [
+     "corporate_booking",
+     "Corporate Booking"
+    ],
+    [
+     "complaint",
+     "Complaint"
+    ],
+    [
+     "feedback",
+     "Feedback"
+    ],
+    [
+     "partnership",
+     "Partnership"
+    ],
+    [
+     "other",
+     "Other"
+    ]
+   ],
+   "placeholder": ""
+  },
+  "message": {
+   "type": "textarea",
+   "label": "Message",
+   "required": true,
+   "options": [],
+   "placeholder": "Please provide details about your inquiry..."
+  },
+  "agree_terms": {
+   "type": "checkbox",
+   "label": "I agree to the Terms of Service, Privacy Policy, and Cancellation Policy",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  }
+ },
+ "career": {
+  "position": {
+   "type": "select",
+   "label": "Position Applied For",
+   "required": true,
+   "options": [
+    [
+     "Out Source Vehicle Manager",
+     "Out Source Vehicle Manager"
+    ],
+    [
+     "Care Taker",
+     "Care Taker"
+    ],
+    [
+     "Driver",
+     "Driver"
+    ],
+    [
+     "Tele Caller",
+     "Tele Caller"
+    ],
+    [
+     "Other",
+     "Other"
+    ]
+   ],
+   "placeholder": ""
+  },
+  "first_name": {
+   "type": "text",
+   "label": "First Name",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "last_name": {
+   "type": "text",
+   "label": "Last Name",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "email": {
+   "type": "email",
+   "label": "Email Address",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "phone": {
+   "type": "tel",
+   "label": "Phone Number",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "date_of_birth": {
+   "type": "date",
+   "label": "Date of Birth",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "gender": {
+   "type": "select",
+   "label": "Gender",
+   "required": true,
+   "options": [
+    [
+     "male",
+     "Male"
+    ],
+    [
+     "female",
+     "Female"
+    ],
+    [
+     "other",
+     "Other"
+    ]
+   ],
+   "placeholder": ""
+  },
+  "address": {
+   "type": "textarea",
+   "label": "Full Address",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "city": {
+   "type": "text",
+   "label": "City",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "state": {
+   "type": "text",
+   "label": "State",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "pincode": {
+   "type": "text",
+   "label": "Pincode",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "education": {
+   "type": "text",
+   "label": "Highest Education",
+   "required": true,
+   "options": [],
+   "placeholder": "e.g., Bachelor's Degree, Diploma"
+  },
+  "experience_years": {
+   "type": "number",
+   "label": "Years of Experience",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "current_company": {
+   "type": "text",
+   "label": "Current Company (if any)",
+   "required": false,
+   "options": [],
+   "placeholder": ""
+  },
+  "current_salary": {
+   "type": "number",
+   "label": "Current Salary (if any)",
+   "required": false,
+   "options": [],
+   "placeholder": ""
+  },
+  "expected_salary": {
+   "type": "number",
+   "label": "Expected Salary",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "notice_period": {
+   "type": "number",
+   "label": "Notice Period (months)",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "resume": {
+   "type": "file",
+   "label": "Resume/CV",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "cover_letter": {
+   "type": "textarea",
+   "label": "Cover Letter",
+   "required": false,
+   "options": [],
+   "placeholder": "Tell us why you want to join our team..."
+  }
+ },
+ "enquiry": {
+  "name": {
+   "type": "text",
+   "label": "Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your name"
+  },
+  "mobile_no": {
+   "type": "tel",
+   "label": "Mobile No",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter mobile number"
+  },
+  "city": {
+   "type": "text",
+   "label": "City",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your city"
+  },
+  "comment": {
+   "type": "textarea",
+   "label": "Comment",
+   "required": false,
+   "options": [],
+   "placeholder": "Tell us about your travel needs..."
+  }
+ },
+ "refer-earn": {
+  "referrer_type": {
+   "type": "select",
+   "label": "Referrer Type",
+   "required": true,
+   "options": [
+    [
+     "user",
+     "User"
+    ],
+    [
+     "driver",
+     "Driver"
+    ],
+    [
+     "agency",
+     "Agency"
+    ]
+   ],
+   "placeholder": ""
+  },
+  "referrer_mobile": {
+   "type": "tel",
+   "label": "Referrer Mobile",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your mobile"
+  },
+  "referrer_name": {
+   "type": "text",
+   "label": "Referrer Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Your name"
+  },
+  "referrer_city": {
+   "type": "city",
+   "label": "Referrer City",
+   "required": false,
+   "options": [],
+   "placeholder": ""
+  },
+  "referee_mobile": {
+   "type": "tel",
+   "label": "Referee Mobile",
+   "required": true,
+   "options": [],
+   "placeholder": "Friend's mobile"
+  },
+  "referee_name": {
+   "type": "text",
+   "label": "Referee Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Friend's name"
+  },
+  "referee_city": {
+   "type": "city",
+   "label": "Referee City",
+   "required": false,
+   "options": [],
+   "placeholder": ""
+  },
+  "comment": {
+   "type": "textarea",
+   "label": "Comment",
+   "required": false,
+   "options": [],
+   "placeholder": "Anything you'd like to add about this referral…"
+  }
+ },
+ "account-deletion": {
+  "account_type": {
+   "type": "select",
+   "label": "Account type",
+   "required": true,
+   "options": [
+    [
+     "customer",
+     "Customer app"
+    ],
+    [
+     "driver",
+     "Driver app"
+    ]
+   ],
+   "placeholder": ""
+  },
+  "phone": {
+   "type": "tel",
+   "label": "Account mobile number",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  },
+  "message": {
+   "type": "textarea",
+   "label": "Additional details (optional)",
+   "required": false,
+   "options": [],
+   "placeholder": "Anything that helps us identify your account"
+  }
+ },
+ "bid": {
+  "driver_name": {
+   "type": "text",
+   "label": "Driver name",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter full name"
+  },
+  "city": {
+   "type": "text",
+   "label": "Current city",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your city"
+  },
+  "mobile_number": {
+   "type": "tel",
+   "label": "Mobile number",
+   "required": true,
+   "options": [],
+   "placeholder": "10-digit mobile number"
+  },
+  "vehicle_reg_no": {
+   "type": "text",
+   "label": "Vehicle registration",
+   "required": true,
+   "options": [],
+   "placeholder": "e.g. CG04AB1234"
+  },
+  "vehicle_type": {
+   "type": "input",
+   "label": "Vehicle type",
+   "required": true,
+   "options": [],
+   "placeholder": "e.g. Swift Dzire"
+  },
+  "bid_amount": {
+   "type": "number",
+   "label": "Your bid amount",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your amount"
+  },
+  "is_owner": {
+   "type": "checkbox",
+   "label": "Yes",
+   "required": false,
+   "options": [],
+   "placeholder": ""
+  },
+  "owner_name": {
+   "type": "text",
+   "label": "Owner name",
+   "required": false,
+   "options": [],
+   "placeholder": "Owner's full name"
+  },
+  "owner_mobile": {
+   "type": "tel",
+   "label": "Owner mobile",
+   "required": false,
+   "options": [],
+   "placeholder": "Owner's 10-digit mobile number"
+  }
+ },
+ "booking-form": {
+  "firstname": {
+   "type": "text",
+   "label": "Client Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Client Name"
+  },
+  "mobileno": {
+   "type": "tel",
+   "label": "Mobile Number",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Mobile Number"
+  },
+  "email": {
+   "type": "email",
+   "label": "Email Address",
+   "required": false,
+   "options": [],
+   "placeholder": "Enter Email Address"
+  },
+  "pickup_loc": {
+   "type": "text",
+   "label": "Pickup Point",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Pickup Location"
+  },
+  "drop_loc": {
+   "type": "text",
+   "label": "Drop Point",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter Drop Location"
+  },
+  "gname": {
+   "type": "text",
+   "label": "Passenger Name (Auto-filled from client)",
+   "required": false,
+   "options": [],
+   "placeholder": "Enter Passenger Name"
+  },
+  "gmob": {
+   "type": "tel",
+   "label": "Passenger Contact (Auto-filled from client)",
+   "required": false,
+   "options": [],
+   "placeholder": "Enter Passenger Contact"
+  },
+  "shared_taxi_interest": {
+   "type": "checkbox",
+   "label": "Shared Taxi Interest",
+   "required": false,
+   "options": [],
+   "placeholder": ""
+  }
+ },
+ "register": {
+  "name": {
+   "type": "text",
+   "label": "Name",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your full name"
+  },
+  "email": {
+   "type": "email",
+   "label": "Email",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your email address"
+  },
+  "phone": {
+   "type": "tel",
+   "label": "Phone",
+   "required": true,
+   "options": [],
+   "placeholder": "Enter your phone number"
+  },
+  "terms": {
+   "type": "checkbox",
+   "label": "I agree to the Terms & Conditions, Privacy Policy, and Cancellation Policy",
+   "required": true,
+   "options": [],
+   "placeholder": ""
+  }
+ }
+}
