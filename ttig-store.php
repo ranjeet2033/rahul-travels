@@ -4,6 +4,7 @@ declare(strict_types=1);
 const TTIG_APP_FILE = __DIR__.'/data/applications.json';
 const TTIG_MEMBERS_FILE = __DIR__.'/data/members.json';
 const TTIG_UPDATES_FILE = __DIR__.'/data/updates.json';
+const TTIG_LEADERSHIP_FILE = __DIR__.'/data/leadership.json';
 const TTIG_UPLOAD_DIR = __DIR__.'/data/uploads';
 const TTIG_PUBLIC_UPLOAD_DIR = __DIR__.'/uploads';
 const TTIG_ADMIN_CONFIG = __DIR__.'/data/admin-config.php';
@@ -123,6 +124,80 @@ function ttigSaveUpdates(array $updates): bool
     return ttigSaveJsonFile(TTIG_UPDATES_FILE, $updates);
 }
 
+function ttigDefaultLeadershipRows(array $defaults = []): array
+{
+    $rows = [];
+    $idx = 1;
+    foreach ($defaults as $group => $members) {
+        if (!is_array($members)) {
+            continue;
+        }
+        foreach ($members as $m) {
+            $name = trim((string) ($m['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $rows[] = [
+                'id' => trim((string) ($m['id'] ?? '')) ?: sprintf('LDR-%04d', $idx),
+                'group' => (string) $group,
+                'name' => $name,
+                'role' => trim((string) ($m['role'] ?? '')),
+                'firm' => trim((string) ($m['firm'] ?? '')),
+                'phone' => trim((string) ($m['phone'] ?? '')),
+                'initials' => trim((string) ($m['initials'] ?? '')),
+                'photo' => trim((string) ($m['photo'] ?? '')),
+            ];
+            $idx++;
+        }
+    }
+    return $rows;
+}
+
+function ttigLoadLeadershipRows(array $defaults = []): array
+{
+    if (!is_file(TTIG_LEADERSHIP_FILE)) {
+        return ttigDefaultLeadershipRows($defaults);
+    }
+    $rows = ttigLoadJsonFile(TTIG_LEADERSHIP_FILE);
+    return $rows ?: ttigDefaultLeadershipRows($defaults);
+}
+
+function ttigSaveLeadershipRows(array $rows): bool
+{
+    return ttigSaveJsonFile(TTIG_LEADERSHIP_FILE, $rows);
+}
+
+function ttigGenerateLeaderId(array $existing): string
+{
+    $max = 0;
+    foreach ($existing as $item) {
+        $id = (string) ($item['id'] ?? '');
+        if (preg_match('/^LDR-(\d+)$/', $id, $matches)) {
+            $num = (int) $matches[1];
+            if ($num > $max) {
+                $max = $num;
+            }
+        }
+    }
+    return sprintf('LDR-%04d', $max + 1);
+}
+
+function ttigBuildLeadershipGroups(array $defaults = []): array
+{
+    $grouped = [
+        'Founding Leadership & Managing Committee' => [],
+        'Executive Leadership / Office Bearers' => [],
+    ];
+    foreach (ttigLoadLeadershipRows($defaults) as $row) {
+        $rawGrp = trim((string) ($row['group'] ?? ''));
+        $grp = str_contains(strtolower($rawGrp), 'executive')
+            ? 'Executive Leadership / Office Bearers'
+            : 'Founding Leadership & Managing Committee';
+        $grouped[$grp][] = $row;
+    }
+    return array_filter($grouped, static fn (array $items): bool => count($items) > 0);
+}
+
 function ttigGenerateUpdateId(array $existing): string
 {
     $max = 0;
@@ -192,7 +267,7 @@ function ttigSavePublicImage(?array $file, string $folder, string $prefix): ?arr
     if (!isset($allowedMime[$mime])) {
         return ['error' => $prefix.' must be a JPG, PNG, or WEBP image.'];
     }
-    $safeFolder = in_array($folder, ['members', 'updates'], true) ? $folder : 'misc';
+    $safeFolder = in_array($folder, ['members', 'updates', 'leadership'], true) ? $folder : 'misc';
     $safePrefix = preg_replace('/[^a-z0-9_]/', '', strtolower($prefix));
     $targetDir = TTIG_PUBLIC_UPLOAD_DIR.'/'.$safeFolder;
     if (!is_dir($targetDir)) {
@@ -238,7 +313,7 @@ function ttigSavePublicImageBatch(?array $files, string $folder, string $prefix)
 function ttigDeletePublicFile(?string $relPath): void
 {
     $rel = ltrim(str_replace('\\', '/', (string) $relPath), '/');
-    if (!preg_match('#^uploads/(members|updates)/[a-z0-9_]+\.(jpg|png|webp)$#', $rel)) {
+    if (!preg_match('#^uploads/(members|updates|leadership)/[a-z0-9_]+\.(jpg|png|webp)$#', $rel)) {
         return;
     }
     $full = __DIR__.'/'.$rel;
@@ -309,12 +384,32 @@ function ttigFormatInr(string $raw): string
     return '₹'.number_format((int) $digits);
 }
 
+function ttigDirectoryAlphaMeta(string $firmName): array
+{
+    $clean = trim((string) preg_replace('/^(m\/s[:.]?\s*)/i', '', trim($firmName)));
+    if ($clean === '') {
+        $clean = trim($firmName);
+    }
+    $first = strtoupper(substr($clean, 0, 1));
+    $alpha = ctype_alpha($first) ? $first : '#';
+    return ['sort_name' => $clean, 'alpha' => $alpha];
+}
+
+function ttigFindPublicMember(array $entries, string $profileId): ?array
+{
+    foreach ($entries as $entry) {
+        if (($entry['profile_id'] ?? '') === $profileId) {
+            return $entry;
+        }
+    }
+    return null;
+}
+
 function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): array
 {
     $entries = [];
     $seenFirms = [];
     $normFirm = static fn (string $name): string => strtolower(trim((string) preg_replace('/\s+/', ' ', $name)));
-    $defaultYear = date('Y').'–'.substr((string) ((int) date('Y') + 1), -2);
 
     foreach (ttigLoadDirectoryMembers() as $m) {
         $firm = trim((string) ($m['firm_name'] ?? ''));
@@ -322,8 +417,13 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             continue;
         }
         $seenFirms[$normFirm($firm)] = true;
+        $meta = ttigDirectoryAlphaMeta($firm);
+        $rawId = trim((string) ($m['id'] ?? ''));
         $entries[] = [
+            'profile_id' => $rawId !== '' ? 'dir-'.$rawId : 'dir-'.substr(md5($firm), 0, 8),
             'firm_name' => $firm,
+            'sort_name' => $meta['sort_name'],
+            'alpha' => $meta['alpha'],
             'category' => ttigNormalizeDirectoryCategory((string) ($m['category'] ?? '')),
             'representative' => trim((string) ($m['representative'] ?? '')),
             'membership_no' => trim((string) ($m['membership_no'] ?? '')),
@@ -337,12 +437,6 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             'about_company' => trim((string) ($m['about_company'] ?? '')),
             'logo' => trim((string) ($m['logo'] ?? '')),
             'photo' => trim((string) ($m['photo'] ?? '')),
-            'rental_year' => trim((string) (($m['rental_year'] ?? '') ?: $defaultYear)),
-            'rental_status' => ttigNormalizeRentalStatus((string) ($m['rental_status'] ?? 'Paid')),
-            'rental_paid' => ttigCleanAmount((string) ($m['rental_paid'] ?? '')),
-            'rental_outstanding' => ttigCleanAmount((string) ($m['rental_outstanding'] ?? '')),
-            'rental_last_paid_on' => trim((string) ($m['rental_last_paid_on'] ?? '')),
-            'rental_remarks' => trim((string) ($m['rental_remarks'] ?? '')),
             'source' => 'directory',
         ];
     }
@@ -381,8 +475,12 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
                 $photoUrl = $siteRoot.'?page=media&ref='.rawurlencode($refId).'&slot=doc_rep1_photo';
             }
         }
+        $meta = ttigDirectoryAlphaMeta($firm);
         $entries[] = [
+            'profile_id' => $refId !== '' ? 'app-'.$refId : 'app-'.substr(md5($firm), 0, 8),
             'firm_name' => $firm,
+            'sort_name' => $meta['sort_name'],
+            'alpha' => $meta['alpha'],
             'category' => ttigNormalizeDirectoryCategory((string) ($app['business_line'] ?? '')),
             'representative' => implode(', ', $reps),
             'membership_no' => trim((string) ($office['membership_no'] ?? '')),
@@ -396,12 +494,6 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             'about_company' => trim((string) (($app['about_company'] ?? '') ?: ($app['contribution'] ?? ''))),
             'logo' => $logoUrl,
             'photo' => $photoUrl,
-            'rental_year' => trim((string) (($office['rental_year'] ?? '') ?: $defaultYear)),
-            'rental_status' => ttigNormalizeRentalStatus((string) ($office['rental_status'] ?? 'Outstanding')),
-            'rental_paid' => ttigCleanAmount((string) ($office['rental_paid'] ?? '0')),
-            'rental_outstanding' => ttigCleanAmount((string) ($office['rental_outstanding'] ?? '5000')),
-            'rental_last_paid_on' => trim((string) ($office['rental_last_paid_on'] ?? '')),
-            'rental_remarks' => trim((string) ($office['rental_remarks'] ?? '')),
             'source' => 'application',
         ];
     }
@@ -412,8 +504,13 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             continue;
         }
         $seenFirms[$normFirm($firm)] = true;
+        $meta = ttigDirectoryAlphaMeta($firm);
+        $fNum = trim((string) ($founder['num'] ?? ''));
         $entries[] = [
+            'profile_id' => $fNum !== '' ? 'founder-'.$fNum : 'founder-'.substr(md5($firm), 0, 8),
             'firm_name' => $firm,
+            'sort_name' => $meta['sort_name'],
+            'alpha' => $meta['alpha'],
             'category' => 'Travel Agents & Tour Operators',
             'representative' => trim((string) ($founder['name'] ?? '')),
             'membership_no' => '',
@@ -427,15 +524,11 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             'about_company' => trim((string) ($founder['about_company'] ?? '')),
             'logo' => trim((string) ($founder['logo'] ?? '')),
             'photo' => trim((string) ($founder['photo'] ?? '')),
-            'rental_year' => trim((string) (($founder['rental_year'] ?? '') ?: $defaultYear)),
-            'rental_status' => ttigNormalizeRentalStatus((string) ($founder['rental_status'] ?? 'Secretariat Ledger')),
-            'rental_paid' => ttigCleanAmount((string) ($founder['rental_paid'] ?? '')),
-            'rental_outstanding' => ttigCleanAmount((string) ($founder['rental_outstanding'] ?? '')),
-            'rental_last_paid_on' => trim((string) ($founder['rental_last_paid_on'] ?? '')),
-            'rental_remarks' => trim((string) ($founder['rental_remarks'] ?? '')),
             'source' => 'founder',
         ];
     }
+
+    usort($entries, static fn (array $a, array $b): int => strnatcasecmp($a['sort_name'], $b['sort_name']));
 
     return $entries;
 }

@@ -24,7 +24,7 @@ function ttigDeleteDirectory(string $dir): void
     @rmdir($dir);
 }
 
-function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = []): array
+function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [], array $defaultLeadership = []): array
 {
     ttigEnsureSession();
     $flash = ['type' => '', 'text' => ''];
@@ -513,10 +513,117 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
         return ['type' => 'error', 'text' => 'Update not found or could not be deleted.'];
     }
 
+    if ($action === 'save_leader') {
+        $leaderId = trim((string) ($_POST['leader_id'] ?? ''));
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $role = trim((string) ($_POST['role'] ?? ''));
+        $firm = trim((string) ($_POST['firm'] ?? ''));
+        $phone = trim((string) ($_POST['phone'] ?? ''));
+        $rawGroup = trim((string) ($_POST['group'] ?? 'Founding Leadership & Managing Committee'));
+        $group = str_contains(strtolower($rawGroup), 'executive')
+            ? 'Executive Leadership / Office Bearers'
+            : 'Founding Leadership & Managing Committee';
+        $initials = trim((string) ($_POST['initials'] ?? ''));
+        if ($initials === '' && $name !== '') {
+            $parts = preg_split('/\s+/', preg_replace('/^(Mr|Mrs|Ms|Dr)\.?\s+/i', '', $name) ?? $name) ?: [];
+            $initials = strtoupper(substr((string) ($parts[0] ?? 'T'), 0, 1).substr((string) ($parts[count($parts) - 1] ?? 'T'), 0, 1));
+        }
+
+        if ($name === '' || $role === '') {
+            return ['type' => 'error', 'text' => 'Name and Role / Designation are required for a leadership member.'];
+        }
+
+        $leaders = ttigLoadLeadershipRows($defaultLeadership);
+        $existingLeader = null;
+        if ($leaderId !== '') {
+            foreach ($leaders as $lItem) {
+                if (($lItem['id'] ?? '') === $leaderId) {
+                    $existingLeader = $lItem;
+                    break;
+                }
+            }
+        }
+
+        $photoPath = (string) ($existingLeader['photo'] ?? '');
+        if (isset($_POST['remove_leader_photo']) && $photoPath !== '') {
+            ttigDeletePublicFile($photoPath);
+            $photoPath = '';
+        }
+
+        $photoUpload = ttigSavePublicImage($_FILES['leader_photo'] ?? null, 'leadership', 'leader');
+        if (is_array($photoUpload) && isset($photoUpload['error'])) {
+            return ['type' => 'error', 'text' => $photoUpload['error']];
+        }
+        if (is_array($photoUpload) && isset($photoUpload['path'])) {
+            if ($photoPath !== '') {
+                ttigDeletePublicFile($photoPath);
+            }
+            $photoPath = $photoUpload['path'];
+        }
+
+        $entry = [
+            'id' => $leaderId !== '' ? $leaderId : ttigGenerateLeaderId($leaders),
+            'group' => $group,
+            'name' => $name,
+            'role' => $role,
+            'firm' => $firm,
+            'phone' => $phone,
+            'initials' => $initials !== '' ? $initials : 'TT',
+            'photo' => $photoPath,
+        ];
+
+        $replaced = false;
+        if ($leaderId !== '') {
+            foreach ($leaders as &$lRow) {
+                if (($lRow['id'] ?? '') === $leaderId) {
+                    $lRow = $entry;
+                    $replaced = true;
+                    break;
+                }
+            }
+            unset($lRow);
+        }
+        if (!$replaced) {
+            $leaders[] = $entry;
+        }
+
+        if (ttigSaveLeadershipRows($leaders)) {
+            $_SESSION['ttig_admin_flash'] = [
+                'type' => 'ok',
+                'text' => ($replaced ? 'Updated ' : 'Added ').'leadership profile for '.$name.'.',
+            ];
+            header('Location: '.$siteRoot.'?page=admin&tab=leadership');
+            exit;
+        }
+        return ['type' => 'error', 'text' => 'Could not save leadership profile.'];
+    }
+
+    if ($action === 'delete_leader') {
+        $leaderId = trim((string) ($_POST['leader_id'] ?? ''));
+        $leaders = ttigLoadLeadershipRows($defaultLeadership);
+        $removedLeader = null;
+        foreach ($leaders as $lRow) {
+            if (($lRow['id'] ?? '') === $leaderId) {
+                $removedLeader = $lRow;
+                break;
+            }
+        }
+        $filtered = array_values(array_filter($leaders, static fn (array $l): bool => ($l['id'] ?? '') !== $leaderId));
+        if (count($filtered) < count($leaders) && ttigSaveLeadershipRows($filtered)) {
+            if (is_array($removedLeader)) {
+                ttigDeletePublicFile((string) ($removedLeader['photo'] ?? ''));
+            }
+            $_SESSION['ttig_admin_flash'] = ['type' => 'ok', 'text' => 'Removed leadership member '.$leaderId.'.'];
+            header('Location: '.$siteRoot.'?page=admin&tab=leadership');
+            exit;
+        }
+        return ['type' => 'error', 'text' => 'Leadership member not found or could not be removed.'];
+    }
+
     return $flash;
 }
 
-function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, array $directoryCategories = [], array $defaultUpdates = [], array $updateTypes = [], array $founders = []): void
+function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, array $directoryCategories = [], array $defaultUpdates = [], array $updateTypes = [], array $founders = [], array $defaultLeadership = []): void
 {
     $csrf = ttigCsrfToken();
     $adminUrl = $siteRoot.'?page=admin';
@@ -616,8 +723,9 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
     $apps = ttigLoadApplications();
     $dirMembers = ttigLoadDirectoryMembers();
     $updatesList = ttigLoadUpdates($defaultUpdates);
+    $leaderRows = ttigLoadLeadershipRows($defaultLeadership);
     $rawTab = (string) ($_GET['tab'] ?? '');
-    $activeTab = in_array($rawTab, ['directory', 'updates', 'security'], true) ? $rawTab : 'applications';
+    $activeTab = in_array($rawTab, ['directory', 'updates', 'leadership', 'security'], true) ? $rawTab : 'applications';
     $viewRef = isset($_GET['view']) && is_string($_GET['view']) ? trim($_GET['view']) : '';
     $viewApp = $viewRef !== '' ? ttigFindApplication($viewRef) : null;
 
@@ -649,6 +757,9 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
     } elseif ($activeTab === 'updates') {
         $workspaceTitle = 'Notices, News & Events';
         $workspaceSubtitle = 'Publish circulars, announcements, and industry events to the public website.';
+    } elseif ($activeTab === 'leadership') {
+        $workspaceTitle = 'Leadership & Photographs';
+        $workspaceSubtitle = 'Upload photographs and manage Office Bearers (Chairman, Vice Chairman, General Secretary, Joint Secretary, Treasurer) and Managing Committee.';
     } elseif ($activeTab === 'security') {
         $workspaceTitle = 'Security & Account Recovery';
         $workspaceSubtitle = 'Update your Secretariat password or regenerate the offline Admin Recovery Key.';
@@ -676,6 +787,10 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                 <a class="<?= $activeTab === 'updates' && !$viewApp ? 'is-active' : '' ?>" href="<?= h($adminUrl) ?>&amp;tab=updates">
                     <span>Notices &amp; Events</span>
                     <span class="nav-count"><?= count($updatesList) ?></span>
+                </a>
+                <a class="<?= $activeTab === 'leadership' && !$viewApp ? 'is-active' : '' ?>" href="<?= h($adminUrl) ?>&amp;tab=leadership">
+                    <span>Leadership</span>
+                    <span class="nav-count"><?= count($leaderRows) ?></span>
                 </a>
                 <a class="<?= $activeTab === 'security' && !$viewApp ? 'is-active' : '' ?>" href="<?= h($adminUrl) ?>&amp;tab=security">
                     <span>Security &amp; Reset</span>
@@ -720,6 +835,9 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                     <?php elseif ($activeTab === 'updates'): ?>
                         <a class="button dark-btn btn-sm admin-mobile-jump" href="#admin-editor">+ Add / Edit Update ↓</a>
                         <a class="button outline-dark btn-sm" href="<?= h(pageUrl($siteRoot, 'updates')) ?>">View Public Updates ↗</a>
+                    <?php elseif ($activeTab === 'leadership'): ?>
+                        <a class="button dark-btn btn-sm admin-mobile-jump" href="#admin-editor">+ Add / Edit Leader ↓</a>
+                        <a class="button outline-dark btn-sm" href="<?= h(pageUrl($siteRoot, 'leadership')) ?>">View Public Leadership ↗</a>
                     <?php elseif ($activeTab === 'applications'): ?>
                         <a class="button outline-dark btn-sm" href="<?= h($siteRoot) ?>?page=apply">+ New Application</a>
                         <a class="button dark-btn btn-sm" href="<?= h($adminUrl) ?>&amp;export=csv">Export CSV ↓</a>
@@ -1315,6 +1433,135 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                             <button class="button btn-danger btn-sm" type="submit">Delete Application</button>
                         </form>
                     </details>
+                </aside>
+            </div>
+        <?php elseif ($activeTab === 'leadership' && !$viewApp): ?>
+            <?php
+            $editLdrId = trim((string) ($_GET['edit_leader'] ?? ''));
+            $editLdr = null;
+            if ($editLdrId !== '') {
+                foreach ($leaderRows as $lItem) {
+                    if (($lItem['id'] ?? '') === $editLdrId) {
+                        $editLdr = $lItem;
+                        break;
+                    }
+                }
+            }
+            $leaderGroups = ['Founding Leadership & Managing Committee', 'Executive Leadership / Office Bearers'];
+            ?>
+            <div class="admin-detail-grid">
+                <div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Photo &amp; Name</th>
+                                    <th>Role &amp; Group</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($leaderRows as $lItem): ?>
+                                    <tr>
+                                        <td data-label="Photo & Name">
+                                            <div style="display:flex; align-items:center; gap:.65rem;">
+                                                <?php if (!empty($lItem['photo'])): ?>
+                                                    <img src="<?= h($siteRoot.ltrim((string) $lItem['photo'], '/')) ?>" alt="<?= h((string) ($lItem['name'] ?? '')) ?>" style="flex:0 0 auto; width:40px; height:40px; object-fit:cover; border-radius:999px; border:1px solid var(--border);">
+                                                <?php else: ?>
+                                                    <span class="avatar-badge" style="flex:0 0 auto; display:grid; place-items:center; width:40px; height:40px; font-size:.86rem; border-radius:999px;"><?= h((string) ($lItem['initials'] ?? 'TT')) ?></span>
+                                                <?php endif; ?>
+                                                <div>
+                                                    <strong><?= h((string) ($lItem['name'] ?? '')) ?></strong>
+                                                    <small><?= !empty($lItem['firm']) ? h((string) $lItem['firm']) : (!empty($lItem['photo']) ? 'Photograph uploaded' : 'Awaiting photograph') ?></small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td data-label="Role & Group">
+                                            <strong><?= h((string) ($lItem['role'] ?? '')) ?></strong>
+                                            <small><?= h((string) ($lItem['group'] ?? '')) ?><?= !empty($lItem['phone']) ? ' · '.h((string) $lItem['phone']) : '' ?></small>
+                                        </td>
+                                        <td data-label="Actions">
+                                            <div class="admin-row-actions">
+                                                <a class="button outline-dark btn-sm" href="<?= h($adminUrl) ?>&amp;tab=leadership&amp;edit_leader=<?= h(rawurlencode((string) ($lItem['id'] ?? ''))) ?>#admin-editor">Edit / Photo</a>
+                                                <form method="post" action="<?= h($adminUrl) ?>" class="inline-form" onsubmit="return confirm('Remove <?= h((string) ($lItem['name'] ?? '')) ?>?');">
+                                                    <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                                                    <input type="hidden" name="admin_action" value="delete_leader">
+                                                    <input type="hidden" name="leader_id" value="<?= h((string) ($lItem['id'] ?? '')) ?>">
+                                                    <button class="button btn-danger btn-sm" type="submit">Remove</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <aside id="admin-editor">
+                    <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>" enctype="multipart/form-data">
+                        <p class="eyebrow"><?= $editLdr ? 'Edit Officer / Member' : 'Add Leadership Member' ?></p>
+                        <h2><?= $editLdr ? 'Update Profile & Photograph' : 'Add to Leadership Roster' ?></h2>
+                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                        <input type="hidden" name="admin_action" value="save_leader">
+                        <input type="hidden" name="leader_id" value="<?= h((string) ($editLdr['id'] ?? '')) ?>">
+
+                        <label>
+                            <span>Full Name *</span>
+                            <input type="text" name="name" required value="<?= h((string) ($editLdr['name'] ?? '')) ?>" placeholder="e.g. Mr. Momin Wani">
+                        </label>
+
+                        <label>
+                            <span>Designation / Role *</span>
+                            <input type="text" name="role" required value="<?= h((string) ($editLdr['role'] ?? '')) ?>" placeholder="e.g. Joint Secretary, Treasurer">
+                        </label>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Enterprise / Firm Name</span>
+                                <input type="text" name="firm" value="<?= h((string) ($editLdr['firm'] ?? '')) ?>" placeholder="e.g. M/S: Nature Holidays">
+                            </label>
+                            <label>
+                                <span>Phone / Mobile</span>
+                                <input type="tel" name="phone" value="<?= h((string) ($editLdr['phone'] ?? '')) ?>" placeholder="e.g. 9906602945">
+                            </label>
+                        </div>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Committee Group *</span>
+                                <select name="group" required>
+                                    <?php foreach ($leaderGroups as $lGrp): ?>
+                                        <option value="<?= h($lGrp) ?>"<?= (($editLdr['group'] ?? 'Founding Leadership & Managing Committee') === $lGrp) ? ' selected' : '' ?>><?= h($lGrp) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Initials (Fallback)</span>
+                                <input type="text" name="initials" maxlength="4" value="<?= h((string) ($editLdr['initials'] ?? '')) ?>" placeholder="e.g. MW">
+                            </label>
+                        </div>
+
+                        <label>
+                            <span>Member Photograph (JPG / PNG / WEBP)</span>
+                            <input type="file" name="leader_photo" accept=".jpg,.jpeg,.png,.webp">
+                        </label>
+                        <?php if (!empty($editLdr['photo'])): ?>
+                            <div class="admin-thumb-preview">
+                                <label class="admin-thumb-item">
+                                    <img src="<?= h($siteRoot.ltrim((string) $editLdr['photo'], '/')) ?>" alt="Current photograph" style="border-radius:999px;">
+                                    <span><input type="checkbox" name="remove_leader_photo" value="1"> Remove photograph</span>
+                                </label>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="actions" style="margin-top:.35rem;">
+                            <button class="button dark-btn" type="submit"><?= $editLdr ? 'Save Changes' : 'Add Leadership Member' ?></button>
+                            <?php if ($editLdr): ?>
+                                <a class="button outline-dark" href="<?= h($adminUrl) ?>&amp;tab=leadership">Cancel</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
                 </aside>
             </div>
         <?php elseif ($activeTab === 'security'): ?>

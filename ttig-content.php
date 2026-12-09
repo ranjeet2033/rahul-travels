@@ -70,10 +70,11 @@ $tradeSectors = [
 $founders = [
     [
         'num' => '01',
-        'name' => 'Mr. Mohammad Akram Siah',
-        'firm' => 'M/s Meena Travels Pvt. Ltd.',
-        'role' => 'Founding Chairman',
-        'about_company' => 'Founding travel & tour enterprise of the Tourist Trade Interest Guild (TTIG), representing Jammu & Kashmir’s organised travel trade since 2013.',
+        'name' => 'Mr. Mohammad Akram Khan Siah',
+        'firm' => 'M/S: Meena Group Travels & Houseboats',
+        'role' => 'Founding Chairman / Founding Member (4 Terms)',
+        'photo' => 'uploads/leadership/leader_siah.jpg',
+        'about_company' => 'Founding travel & houseboat enterprise of the Tourist Trade Interest Guild (TTIG), representing Jammu & Kashmir’s organised travel trade since 2013.',
         'rental_year' => '2026–27',
         'rental_status' => 'Secretariat Ledger',
         'rental_paid' => '',
@@ -81,9 +82,10 @@ $founders = [
     ],
     [
         'num' => '02',
-        'name' => 'Mr. Nazir Ahmad Gosani',
-        'firm' => 'M/s Johansen Travel Agency',
-        'role' => 'Past Chairman',
+        'name' => 'Lt. Mr. Nazir Ahmad Gosani',
+        'firm' => 'M/S: Johansen Travel Agency',
+        'role' => 'Past Chairman / Founding Member (1 Term)',
+        'photo' => 'uploads/leadership/leader_gosani.jpg',
         'about_company' => 'Founding Jammu & Kashmir travel agency and Past Chairman member supporting ethical inbound operations and guild governance since 2013.',
         'rental_year' => '2026–27',
         'rental_status' => 'Secretariat Ledger',
@@ -92,9 +94,10 @@ $founders = [
     ],
     [
         'num' => '03',
-        'name' => 'Mr. Mohammad Sidq Kolu',
-        'firm' => 'M/s Viva Destinations Pvt. Ltd.',
-        'role' => 'Founding Member',
+        'name' => 'Lt. Mr. Mohammad Sidiq Kolu',
+        'firm' => 'M/S: Viva Destinations Private Ltd',
+        'role' => 'Founding Member / MC Member',
+        'photo' => 'uploads/leadership/leader_kolu.jpg',
         'about_company' => 'Founding member tour operator and destination management firm contributing to Kashmir tourism promotion and collective trade standards.',
         'rental_year' => '2026–27',
         'rental_status' => 'Secretariat Ledger',
@@ -104,8 +107,9 @@ $founders = [
     [
         'num' => '04',
         'name' => 'Mr. Ghulam Nabi Reshi',
-        'firm' => 'M/s Travel Wizard India',
-        'role' => 'Founding Member',
+        'firm' => 'M/S: Travel Wizard India',
+        'role' => 'Founding Member / MC Member',
+        'photo' => '',
         'about_company' => 'Founding travel trade member firm collaborating on regional hospitality, itinerary curation, and tourism industry representation in J&K.',
         'rental_year' => '2026–27',
         'rental_status' => 'Secretariat Ledger',
@@ -236,17 +240,20 @@ $guildMessage = [
 ];
 
 $leadership = [
-    'Executive Leadership' => [
-        ['name' => 'Mr. Zahoor Ahmad Karnai', 'role' => 'Chairman', 'initials' => 'ZK'],
-        ['name' => 'Mr. Bashir Ahmad Karnai', 'role' => 'Vice Chairman', 'initials' => 'BK'],
-        ['name' => 'Mr. Shahji Shakil', 'role' => 'General Secretary', 'initials' => 'SS'],
-        ['name' => 'Mr. Momin Wani', 'role' => 'Joint Secretary', 'initials' => 'MW'],
-        ['name' => 'Mr. Shaqoor Ahmad Sheikh', 'role' => 'Treasurer', 'initials' => 'SA'],
-    ],
     'Founding Leadership & Managing Committee' => [
-        ['name' => 'Mr. Mohammad Akram Khan Siah', 'role' => 'Founding Member · Former Chairman · Managing Committee Member', 'initials' => 'AS'],
-        ['name' => 'Mr. Mohammad Shafi Wangnoo', 'role' => 'Managing Committee Member', 'initials' => 'SW'],
-        ['name' => 'Mr. Manzoor Ahmad Pakhtoon', 'role' => 'Managing Committee Member', 'initials' => 'MP'],
+        ['id' => 'LDR-0001', 'name' => 'Mr. Mohammad Akram Khan Siah', 'role' => 'Founding Chairman / Founding Member (4 Terms)', 'firm' => 'M/S: Meena Group Travels & Houseboats', 'phone' => '', 'initials' => 'AS', 'photo' => 'uploads/leadership/leader_siah.jpg'],
+        ['id' => 'LDR-0002', 'name' => 'Lt. Mr. Nazir Ahmad Gosani', 'role' => 'Past Chairman / Founding Member (1 Term)', 'firm' => 'M/S: Johansen Travel Agency', 'phone' => '', 'initials' => 'NG', 'photo' => 'uploads/leadership/leader_gosani.jpg'],
+        ['id' => 'LDR-0003', 'name' => 'Lt. Mr. Mohammad Sidiq Kolu', 'role' => 'Founding Member / MC Member', 'firm' => 'M/S: Viva Destinations Private Ltd', 'phone' => '', 'initials' => 'SK', 'photo' => 'uploads/leadership/leader_kolu.jpg'],
+        ['id' => 'LDR-0004', 'name' => 'Mr. Ghulam Nabi Reshi', 'role' => 'Founding Member / MC Member', 'firm' => 'M/S: Travel Wizard India', 'phone' => '', 'initials' => 'GR', 'photo' => ''],
+        ['id' => 'LDR-0005', 'name' => 'Mr. Mohammad Shafi Wangnoo', 'role' => 'MC Member', 'firm' => 'M/S: Wangnoo Heritage Tours & Travels', 'phone' => '', 'initials' => 'SW', 'photo' => 'uploads/leadership/leader_shafi_wangnoo.jpg'],
+        ['id' => 'LDR-0006', 'name' => 'Mr. Manzoor Ahmad Pakhtoon', 'role' => 'MC Member', 'firm' => 'M/S: Silkroute Holidays', 'phone' => '', 'initials' => 'MP', 'photo' => 'uploads/leadership/leader_manzoor_pakhtoon.jpg'],
+    ],
+    'Executive Leadership / Office Bearers' => [
+        ['id' => 'LDR-0007', 'name' => 'Mr. Zahoor Ahmad Karnai', 'role' => 'Chairman (2024-2026)', 'firm' => 'M/S: Nature Holidays', 'phone' => '9906602945', 'initials' => 'ZK', 'photo' => 'uploads/leadership/leader_zahoor_karnai.jpg'],
+        ['id' => 'LDR-0008', 'name' => 'Mr. Bashir Ahmad Karnai', 'role' => 'Vice Chairman', 'firm' => 'M/S: Center Tours & Travels', 'phone' => '9811259087', 'initials' => 'BK', 'photo' => 'uploads/leadership/leader_bashir_karnai.jpg'],
+        ['id' => 'LDR-0009', 'name' => 'Mr. Shahji Shakil Sheikh', 'role' => 'General Secretary', 'firm' => 'M/S: JUST Tours & Travels', 'phone' => '7006655272', 'initials' => 'SS', 'photo' => 'uploads/leadership/leader_shahji_shakil.jpg'],
+        ['id' => 'LDR-0010', 'name' => 'Mr. Momin Wani', 'role' => 'Joint Secretary', 'firm' => 'M/S: Travel Arc', 'phone' => '9906560777', 'initials' => 'MW', 'photo' => 'uploads/leadership/leader_momin_wani.jpg'],
+        ['id' => 'LDR-0011', 'name' => 'Mr. Shaqoor Ahmad Sheikh', 'role' => 'Treasurer', 'firm' => 'M/S: NISHAT Tours & Travels', 'phone' => '700651854', 'initials' => 'SA', 'photo' => 'uploads/leadership/leader_shaqoor_sheikh.jpg'],
     ],
 ];
 

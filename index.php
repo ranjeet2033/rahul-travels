@@ -53,7 +53,7 @@ function ttigPublicMediaUrl(string $siteRoot, string $path): string
 
 function ttigFirmInitials(string $firm): string
 {
-    $cleaned = preg_replace('/\b(m\/s|pvt\.?|ltd\.?|llp|co\.?)\b/i', '', $firm);
+    $cleaned = preg_replace('/\b(m\/s|pvt\.?|ltd\.?|llp|co\.?)\b[:.]?/i', '', $firm);
     $words = preg_split('/\s+/', trim((string) $cleaned)) ?: [];
     $letters = '';
     foreach ($words as $w) {
@@ -65,6 +65,57 @@ function ttigFirmInitials(string $firm): string
         }
     }
     return $letters !== '' ? $letters : 'TT';
+}
+
+function renderLeaderPhotoBadge(array $leader, string $siteRoot, string $class = 'leader-photo-box'): void
+{
+    $photoUrl = ttigPublicMediaUrl($siteRoot, (string) ($leader['photo'] ?? ''));
+    $name = (string) ($leader['name'] ?? '');
+    $initials = trim((string) ($leader['initials'] ?? ''));
+    if ($initials === '') {
+        $initials = ttigFirmInitials($name);
+    }
+    echo '<div class="'.h($class).($photoUrl === '' ? ' is-placeholder' : '').'">';
+    if ($photoUrl !== '') {
+        echo '<img src="'.h($photoUrl).'" alt="'.h($name).'" loading="lazy">';
+    } else {
+        echo '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>';
+        echo '<span class="leader-initials-tag" aria-hidden="true">'.h($initials).'</span>';
+    }
+    echo '</div>';
+}
+
+function renderMemberLogoBox(array $entry, string $siteRoot, bool $large = false): void
+{
+    $logoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['logo'] ?? ''));
+    $firm = (string) ($entry['firm_name'] ?? '');
+    $cls = 'member-logo-box'.($large ? ' member-logo-lg' : '');
+    echo '<div class="'.h($cls).'" title="Company Logo">';
+    if ($logoSrc !== '') {
+        echo '<img src="'.h($logoSrc).'" alt="'.h($firm).' Company Logo" loading="lazy">';
+    } else {
+        echo '<span class="logo-initials">'.h(ttigFirmInitials($firm)).'</span>';
+        echo '<small class="logo-caption">Logo</small>';
+    }
+    echo '</div>';
+}
+
+function renderMemberPhotoBox(array $entry, string $siteRoot, bool $large = false): void
+{
+    $photoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['photo'] ?? ''));
+    $firm = (string) ($entry['firm_name'] ?? '');
+    $rep = (string) ($entry['representative'] ?? '');
+    $repInitials = ttigFirmInitials($rep !== '' ? $rep : $firm);
+    $cls = 'member-avatar-box'.($large ? ' member-avatar-lg' : '').($photoSrc === '' ? ' is-placeholder' : '');
+    $title = $photoSrc !== '' ? 'Member Photograph' : 'Authorised Representative';
+    echo '<div class="'.h($cls).'" title="'.h($title).'">';
+    if ($photoSrc !== '') {
+        echo '<img src="'.h($photoSrc).'" alt="'.h($rep !== '' ? $rep : $firm).' Photo" loading="lazy">';
+    } else {
+        echo '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>';
+        echo '<span class="sr-only">'.h($repInitials).'</span>';
+    }
+    echo '</div>';
 }
 
 function renderUpdateCard(array $item, string $siteRoot, bool $hidden = false, bool $isSlide = false): void
@@ -125,6 +176,7 @@ function renderUpdateCard(array $item, string $siteRoot, bool $hidden = false, b
 $pageTitles = $nav + [
     'apply' => 'Membership Application Form',
     'admin' => 'Admin Panel',
+    'member' => 'Member Profile',
     'post' => 'News & Circular',
     'media' => 'Media',
 ];
@@ -197,7 +249,7 @@ if ($page === 'media') {
 $adminFlash = ['type' => '', 'text' => ''];
 $applyResult = null;
 if ($page === 'admin') {
-    $adminFlash = ttigHandleAdminEarlyActions($siteRoot, $defaultUpdates);
+    $adminFlash = ttigHandleAdminEarlyActions($siteRoot, $defaultUpdates, $leadership);
 } elseif ($page === 'apply' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $applyResult = ttigProcessApplicationSubmit();
     if (!empty($applyResult['ok']) && !empty($applyResult['application']['ref_id'])) {
@@ -222,7 +274,16 @@ if ($page === 'admin') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= h(($pageTitles[$page] ?? 'Page unavailable').' | '.$siteMeta['name']) ?></title>
+    <?php
+    $docTitle = ($pageTitles[$page] ?? 'Page unavailable').' | '.$siteMeta['name'];
+    if ($page === 'member') {
+        $reqMember = ttigFindPublicMember(ttigBuildPublicDirectory($founders, $siteRoot), trim((string) ($_GET['id'] ?? '')));
+        if ($reqMember) {
+            $docTitle = (string) ($reqMember['firm_name'] ?? 'Member Profile').' | '.$siteMeta['name'];
+        }
+    }
+    ?>
+    <title><?= h($docTitle) ?></title>
     <meta name="description" content="Tourist Trade Interest Guild (TTIG) represents travel agents, tour operators, hotels, houseboats, and tourism stakeholders across Jammu &amp; Kashmir since 2013.">
     <link rel="icon" href="<?= h($assetBase) ?>ttig-logo.jpg" type="image/jpeg">
     <link rel="stylesheet" href="<?= h($assetBase) ?>ttig.css?v=<?= (int) @filemtime(__DIR__.'/assets/ttig.css') ?>">
@@ -473,25 +534,45 @@ if ($page === 'admin') {
         </div>
     </section>
 
-    <section class="wrap section media-split reverse-on-desktop">
-        <div data-reveal>
-            <p class="eyebrow">People Behind the Guild</p>
-            <h2>Leadership &amp; democratic governance</h2>
-            <p>Led by elected office bearers and guided by founding members, TTIG’s Managing Committee serves a two-year constitutional term to safeguard industry integrity and representation.</p>
-            <div class="mini-roster">
-                <?php foreach (array_slice($leadership['Executive Leadership'], 0, 3) as $leader): ?>
-                    <div class="mini-roster-item">
-                        <strong><?= h($leader['name']) ?></strong>
-                        <span><?= h($leader['role']) ?></span>
-                    </div>
-                <?php endforeach; ?>
+    <section class="wrap section">
+        <div class="media-split reverse-on-desktop">
+            <div data-reveal>
+                <p class="eyebrow">People Behind the Guild</p>
+                <h2>Leadership &amp; democratic governance</h2>
+                <p>Led by elected office bearers and guided by founding members, TTIG’s Managing Committee serves a two-year constitutional term to safeguard industry integrity and representation.</p>
+                <a class="text-link spaced-top-sm" style="display:inline-block;" href="<?= h(pageUrl($siteRoot, 'leadership')) ?>">Meet the full Executive &amp; Managing Committee →</a>
             </div>
-            <a class="text-link" href="<?= h(pageUrl($siteRoot, 'leadership')) ?>">Meet the full Executive &amp; Managing Committee →</a>
+            <figure class="editorial-frame" data-reveal style="--d:90ms">
+                <img src="<?= h($assetBase) ?>ttig-conference.jpg" alt="Tourism industry executives seated in a Srinagar heritage wood-paneled conference hall" loading="lazy">
+                <figcaption>Executive leadership &amp; travel trade consultations in Srinagar.</figcaption>
+            </figure>
         </div>
-        <figure class="editorial-frame" data-reveal style="--d:90ms">
-            <img src="<?= h($assetBase) ?>ttig-conference.jpg" alt="Tourism industry executives seated in a Srinagar heritage wood-paneled conference hall" loading="lazy">
-            <figcaption>Executive leadership &amp; travel trade consultations in Srinagar.</figcaption>
-        </figure>
+
+        <?php $homeLeaderGroups = ttigBuildLeadershipGroups($leadership); ?>
+        <div class="home-leadership-sections spaced-top" data-reveal style="--d:110ms">
+            <?php foreach ($homeLeaderGroups as $grpTitle => $grpMembers): ?>
+                <div class="home-leadership-group">
+                    <h3 class="home-leadership-subhead"><?= h($grpTitle) ?></h3>
+                    <div class="home-leadership-grid">
+                        <?php foreach ($grpMembers as $leader): ?>
+                            <article class="card leader-photo-card">
+                                <?php renderLeaderPhotoBadge($leader, $siteRoot); ?>
+                                <div class="leader-photo-meta">
+                                    <p class="eyebrow"><?= h((string) ($leader['role'] ?? '')) ?></p>
+                                    <h3><?= h((string) ($leader['name'] ?? '')) ?></h3>
+                                    <?php if (!empty($leader['firm'])): ?>
+                                        <p class="leader-firm"><?= h((string) $leader['firm']) ?></p>
+                                    <?php endif; ?>
+                                    <?php if (!empty($leader['phone'])): ?>
+                                        <a class="leader-phone" href="tel:<?= h((string) preg_replace('/[^+\d]/', '', (string) $leader['phone'])) ?>"><?= h((string) $leader['phone']) ?></a>
+                                    <?php endif; ?>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
     </section>
 
     <section class="join-band" data-reveal>
@@ -696,17 +777,23 @@ if ($page === 'admin') {
     ); ?>
 
     <div class="wrap section">
-        <?php foreach ($leadership as $group => $members): ?>
+        <?php foreach (ttigBuildLeadershipGroups($leadership) as $group => $members): ?>
             <section class="leadership-group">
-                <p class="eyebrow" data-reveal><?= h($group === 'Executive Leadership' ? 'Elected Office Bearers' : 'Continuity & Stewardship') ?></p>
+                <p class="eyebrow" data-reveal><?= h(str_contains($group, 'Executive') ? 'Elected Office Bearers · 2024–2026' : 'Founders & Stewardship') ?></p>
                 <h2 data-reveal><?= h($group) ?></h2>
                 <div class="cards">
                     <?php foreach ($members as $idx => $member): ?>
                         <article class="card person-card" data-reveal style="--d:<?= ($idx % 3) * 60 ?>ms">
-                            <div class="avatar-badge" aria-hidden="true"><?= h($member['initials']) ?></div>
-                            <div>
-                                <p class="eyebrow"><?= h($member['role']) ?></p>
-                                <h3><?= h($member['name']) ?></h3>
+                            <?php renderLeaderPhotoBadge($member, $siteRoot, 'leader-photo-box leader-photo-lg'); ?>
+                            <div class="leader-photo-meta">
+                                <p class="eyebrow"><?= h((string) ($member['role'] ?? '')) ?></p>
+                                <h3><?= h((string) ($member['name'] ?? '')) ?></h3>
+                                <?php if (!empty($member['firm'])): ?>
+                                    <p class="leader-firm"><?= h((string) $member['firm']) ?></p>
+                                <?php endif; ?>
+                                <?php if (!empty($member['phone'])): ?>
+                                    <a class="leader-phone" href="tel:<?= h((string) preg_replace('/[^+\d]/', '', (string) $member['phone'])) ?>"><?= h((string) $member['phone']) ?></a>
+                                <?php endif; ?>
                             </div>
                         </article>
                     <?php endforeach; ?>
@@ -865,15 +952,26 @@ if ($page === 'admin') {
     $directoryEntries = ttigBuildPublicDirectory($founders, $siteRoot);
     $dirQuery = trim((string) ($_GET['q'] ?? ''));
     $dirCategory = trim((string) ($_GET['category'] ?? 'All'));
+    $dirLetter = strtoupper(trim((string) ($_GET['letter'] ?? 'All')));
     if ($dirCategory !== 'All' && !in_array($dirCategory, $directoryCategories, true)) {
         $dirCategory = 'All';
     }
+    if ($dirLetter !== 'ALL' && !preg_match('/^[A-Z#]$/', $dirLetter)) {
+        $dirLetter = 'All';
+    } elseif ($dirLetter === 'ALL') {
+        $dirLetter = 'All';
+    }
     $activeCategories = [];
+    $activeLetters = [];
     foreach ($directoryEntries as $entry) {
         $activeCategories[$entry['category']] = true;
+        $activeLetters[$entry['alpha'] ?? '#'] = true;
     }
-    $filteredDirectory = array_values(array_filter($directoryEntries, static function (array $entry) use ($dirQuery, $dirCategory): bool {
+    $filteredDirectory = array_values(array_filter($directoryEntries, static function (array $entry) use ($dirQuery, $dirCategory, $dirLetter): bool {
         if ($dirCategory !== 'All' && $entry['category'] !== $dirCategory) {
+            return false;
+        }
+        if ($dirLetter !== 'All' && ($entry['alpha'] ?? '#') !== $dirLetter) {
             return false;
         }
         if ($dirQuery === '') {
@@ -887,16 +985,14 @@ if ($page === 'admin') {
             $entry['location'],
             $entry['badge'],
             $entry['about_company'] ?? '',
-            $entry['rental_status'] ?? '',
-            $entry['rental_year'] ?? '',
         ]));
         return str_contains($haystack, strtolower($dirQuery));
     }));
     ?>
     <?php renderPageBanner(
-        'Official Guild Roster · Jammu & Kashmir',
+        'Official Guild Roster · Alphabetical A–Z',
         'Membership Directory',
-        'Verified travel agents, tour operators, hotels, houseboats, handicraft emporiums, and transport partners registered with the Tourist Trade Interest Guild.',
+        'Browse TTIG registered travel agents, tour operators, hotels, houseboats, handicraft emporiums, and transport partners in alphabetical order. Select any firm to view its complete profile.',
         $assetBase.'ttig-boulevard.jpg',
         '<div class="actions"><a class="button" href="'.h(pageUrl($siteRoot, 'apply')).'">Apply for Membership →</a><a class="button secondary" href="'.h(pageUrl($siteRoot, 'membership')).'">Eligibility &amp; Criteria</a></div>'
     ); ?>
@@ -912,8 +1008,8 @@ if ($page === 'admin') {
                 <span>Represented Trade Sectors</span>
             </div>
             <div class="stat-item">
-                <strong><?= h($siteMeta['established']) ?></strong>
-                <span>Guild Foundation Date</span>
+                <strong>A – Z</strong>
+                <span>Alphabetical Directory</span>
             </div>
             <div class="stat-item">
                 <strong>J&amp;K Wide</strong>
@@ -929,6 +1025,9 @@ if ($page === 'admin') {
                 <?php if ($dirCategory !== 'All'): ?>
                     <input type="hidden" name="category" value="<?= h($dirCategory) ?>">
                 <?php endif; ?>
+                <?php if ($dirLetter !== 'All'): ?>
+                    <input type="hidden" name="letter" value="<?= h($dirLetter) ?>">
+                <?php endif; ?>
                 <input type="search" name="q" value="<?= h($dirQuery) ?>" placeholder="Search by firm name, representative, membership no., or city..." aria-label="Search membership directory" data-directory-search>
                 <button class="button dark-btn" type="submit">Search Directory</button>
             </form>
@@ -938,6 +1037,7 @@ if ($page === 'admin') {
                         <?php
                         $catHref = pageUrl($siteRoot, 'directory')
                             .($cat !== 'All' ? '&category='.rawurlencode($cat) : '')
+                            .($dirLetter !== 'All' ? '&letter='.rawurlencode($dirLetter) : '')
                             .($dirQuery !== '' ? '&q='.rawurlencode($dirQuery) : '');
                         ?>
                         <a class="<?= $dirCategory === $cat ? 'is-active' : '' ?>" href="<?= h($catHref) ?>" data-directory-cat="<?= h($cat) ?>"><?= h($cat) ?></a>
@@ -946,6 +1046,27 @@ if ($page === 'admin') {
                 <p class="directory-count" data-directory-count aria-live="polite">
                     Showing <?= count($filteredDirectory) ?> of <?= count($directoryEntries) ?> member<?= count($directoryEntries) === 1 ? '' : 's' ?>
                 </p>
+            </div>
+            <div class="alpha-filter-bar" role="navigation" aria-label="Filter directory alphabetically">
+                <?php
+                $allLetterHref = pageUrl($siteRoot, 'directory')
+                    .($dirCategory !== 'All' ? '&category='.rawurlencode($dirCategory) : '')
+                    .($dirQuery !== '' ? '&q='.rawurlencode($dirQuery) : '');
+                ?>
+                <a class="alpha-pill<?= $dirLetter === 'All' ? ' is-active' : '' ?>" href="<?= h($allLetterHref) ?>" data-directory-alpha="All">All</a>
+                <?php foreach (range('A', 'Z') as $ch): ?>
+                    <?php if (isset($activeLetters[$ch])): ?>
+                        <?php
+                        $chHref = pageUrl($siteRoot, 'directory')
+                            .'&letter='.$ch
+                            .($dirCategory !== 'All' ? '&category='.rawurlencode($dirCategory) : '')
+                            .($dirQuery !== '' ? '&q='.rawurlencode($dirQuery) : '');
+                        ?>
+                        <a class="alpha-pill<?= $dirLetter === $ch ? ' is-active' : '' ?>" href="<?= h($chHref) ?>" data-directory-alpha="<?= h($ch) ?>"><?= h($ch) ?></a>
+                    <?php else: ?>
+                        <span class="alpha-pill is-disabled" aria-disabled="true"><?= h($ch) ?></span>
+                    <?php endif; ?>
+                <?php endforeach; ?>
             </div>
         </div>
 
@@ -956,10 +1077,12 @@ if ($page === 'admin') {
                 <a class="button dark-btn" href="<?= h(pageUrl($siteRoot, 'apply')) ?>">Apply for Membership</a>
             </div>
         <?php else: ?>
-            <div class="directory-grid spaced-top-sm">
+            <div class="directory-summary-grid spaced-top-sm">
                 <?php foreach ($directoryEntries as $entry): ?>
                     <?php
-                    $matchesServerFilter = ($dirCategory === 'All' || $entry['category'] === $dirCategory);
+                    $alpha = (string) ($entry['alpha'] ?? '#');
+                    $matchesServerFilter = ($dirCategory === 'All' || $entry['category'] === $dirCategory)
+                        && ($dirLetter === 'All' || $alpha === $dirLetter);
                     $searchBlob = strtolower(implode(' ', [
                         $entry['firm_name'],
                         $entry['category'],
@@ -968,148 +1091,198 @@ if ($page === 'admin') {
                         $entry['location'],
                         $entry['badge'],
                         $entry['about_company'] ?? '',
-                        $entry['rental_status'] ?? '',
-                        $entry['rental_year'] ?? '',
                     ]));
                     if ($matchesServerFilter && $dirQuery !== '') {
                         $matchesServerFilter = str_contains($searchBlob, strtolower($dirQuery));
                     }
-                    $rawWebsite = trim((string) $entry['website']);
-                    $websiteHref = '';
-                    if ($rawWebsite !== '') {
-                        $websiteHref = preg_match('#^https?://#i', $rawWebsite) ? $rawWebsite : 'https://'.$rawWebsite;
-                    }
                     $isFounding = str_contains(strtolower((string) ($entry['badge'] ?? '')), 'founding');
-                    $logoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['logo'] ?? ''));
-                    $photoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['photo'] ?? ''));
                     $aboutText = trim((string) ($entry['about_company'] ?? ''));
-                    $rentalYear = trim((string) ($entry['rental_year'] ?? '2026–27'));
-                    $rentalStatus = ttigNormalizeRentalStatus((string) ($entry['rental_status'] ?? 'Secretariat Ledger'));
-                    $rentalSlug = strtolower(str_replace(' ', '-', $rentalStatus));
-                    $rentalPaid = ttigFormatInr((string) ($entry['rental_paid'] ?? ''));
-                    $rentalDue = ttigFormatInr((string) ($entry['rental_outstanding'] ?? ''));
-                    $rentalPaidDate = trim((string) ($entry['rental_last_paid_on'] ?? ''));
-                    $rentalNote = trim((string) ($entry['rental_remarks'] ?? ''));
-                    $repInitials = ttigFirmInitials((string) (($entry['representative'] ?? '') ?: $entry['firm_name']));
+                    $aboutSnippet = $aboutText !== ''
+                        ? mb_strimwidth($aboutText, 0, 96, '…')
+                        : 'Registered travel & tourism enterprise affiliated with TTIG Jammu & Kashmir.';
+                    $profileUrl = $siteRoot.'?page=member&id='.rawurlencode((string) ($entry['profile_id'] ?? ''));
                     ?>
-                    <article class="card member-card<?= $isFounding ? ' is-founding' : '' ?>" data-reveal data-directory-card data-category="<?= h($entry['category']) ?>" data-search="<?= h($searchBlob) ?>"<?= $matchesServerFilter ? '' : ' hidden' ?>>
-                        <div class="member-profile-head">
-                            <div class="member-logo-box" title="Company Logo">
-                                <?php if ($logoSrc !== ''): ?>
-                                    <img src="<?= h($logoSrc) ?>" alt="<?= h($entry['firm_name']) ?> Company Logo" loading="lazy">
-                                <?php else: ?>
-                                    <span class="logo-initials"><?= h(ttigFirmInitials((string) $entry['firm_name'])) ?></span>
-                                    <small class="logo-caption">Logo</small>
-                                <?php endif; ?>
-                            </div>
-                            <div class="member-head-main">
-                                <div class="member-badges">
-                                    <span class="member-cat-pill"><?= h($entry['category']) ?></span>
-                                    <?php if ($entry['badge'] !== ''): ?>
-                                        <span class="member-role-pill"><?= h($entry['badge']) ?></span>
-                                    <?php endif; ?>
-                                    <?php if ($entry['dot_approved'] === 'Yes'): ?>
-                                        <span class="member-dot-pill">DoT Approved</span>
-                                    <?php endif; ?>
-                                </div>
-                                <h3><?= h($entry['firm_name']) ?></h3>
-                            </div>
-                            <div class="member-avatar-box<?= $photoSrc === '' ? ' is-placeholder' : '' ?>" title="<?= $photoSrc !== '' ? 'Member Photograph' : 'Authorised Representative' ?>">
-                                <?php if ($photoSrc !== ''): ?>
-                                    <img src="<?= h($photoSrc) ?>" alt="<?= h($entry['representative'] !== '' ? $entry['representative'] : $entry['firm_name']) ?> Photo" loading="lazy">
-                                <?php else: ?>
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                                    <span class="sr-only"><?= h($repInitials) ?></span>
+                    <article class="card member-thumb-card<?= $isFounding ? ' is-founding' : '' ?>" data-reveal data-directory-card data-category="<?= h($entry['category']) ?>" data-alpha="<?= h($alpha) ?>" data-search="<?= h($searchBlob) ?>"<?= $matchesServerFilter ? '' : ' hidden' ?>>
+                        <div class="member-thumb-top">
+                            <span class="member-alpha-tag" title="Alphabetical Index <?= h($alpha) ?>"><?= h($alpha) ?></span>
+                            <div class="member-badges">
+                                <span class="member-cat-pill"><?= h($entry['category']) ?></span>
+                                <?php if ($entry['dot_approved'] === 'Yes'): ?>
+                                    <span class="member-dot-pill">DoT Approved</span>
                                 <?php endif; ?>
                             </div>
                         </div>
 
-                        <div class="member-about-block">
-                            <span class="member-sub-kicker">About Company</span>
-                            <p class="member-about"><?= $aboutText !== '' ? nl2br(h($aboutText)) : 'Registered travel &amp; tourism enterprise affiliated with TTIG Jammu &amp; Kashmir.' ?></p>
+                        <div class="member-thumb-media">
+                            <?php renderMemberLogoBox($entry, $siteRoot); ?>
+                            <?php renderMemberPhotoBox($entry, $siteRoot); ?>
                         </div>
 
-                        <?php if ($entry['membership_no'] !== '' || $entry['member_since'] !== ''): ?>
-                            <p class="member-id-line">
-                                <?php if ($entry['membership_no'] !== ''): ?>
-                                    <span><strong>Mem. No:</strong> <?= h($entry['membership_no']) ?></span>
-                                <?php endif; ?>
-                                <?php if ($entry['member_since'] !== ''): ?>
-                                    <span><strong>Member Since:</strong> <?= h($entry['member_since']) ?></span>
-                                <?php endif; ?>
-                            </p>
-                        <?php endif; ?>
-
-                        <dl class="member-meta-list">
-                            <?php if ($entry['representative'] !== ''): ?>
-                                <div>
-                                    <dt>Representative</dt>
-                                    <dd><?= h($entry['representative']) ?></dd>
-                                </div>
-                            <?php endif; ?>
-                            <?php if ($entry['location'] !== ''): ?>
-                                <div>
-                                    <dt>Office Location</dt>
-                                    <dd><?= h($entry['location']) ?></dd>
-                                </div>
-                            <?php endif; ?>
-                            <?php if ($entry['phone'] !== ''): ?>
-                                <div>
-                                    <dt>Phone</dt>
-                                    <dd><a href="tel:<?= h((string) preg_replace('/[^+\d]/', '', $entry['phone'])) ?>"><?= h($entry['phone']) ?></a></dd>
-                                </div>
-                            <?php endif; ?>
-                            <?php if ($entry['email'] !== ''): ?>
-                                <div>
-                                    <dt>Email</dt>
-                                    <dd><a href="mailto:<?= h($entry['email']) ?>"><?= h($entry['email']) ?></a></dd>
-                                </div>
-                            <?php endif; ?>
-                            <?php if ($websiteHref !== ''): ?>
-                                <div>
-                                    <dt>Website</dt>
-                                    <dd><a href="<?= h($websiteHref) ?>" target="_blank" rel="noopener noreferrer"><?= h($rawWebsite) ?></a></dd>
-                                </div>
-                            <?php endif; ?>
-                        </dl>
-
-                        <div class="member-rental-box">
-                            <div class="rental-box-head">
-                                <span>Yearly Rentals · FY <?= h($rentalYear) ?></span>
-                                <span class="rental-pill is-<?= h($rentalSlug) ?>"><?= h($rentalStatus) ?></span>
-                            </div>
-                            <div class="rental-amounts">
-                                <div>
-                                    <small>Paid Amount</small>
-                                    <strong><?= h($rentalPaid !== '—' ? $rentalPaid : '₹5,000 / yr Tariff') ?></strong>
-                                </div>
-                                <div>
-                                    <small>Outstanding</small>
-                                    <strong class="<?= ($rentalDue !== '—' && $rentalDue !== '₹0') ? 'is-due' : '' ?>"><?= h($rentalDue !== '—' ? $rentalDue : ($rentalStatus === 'Paid' ? '₹0' : 'With Secretariat')) ?></strong>
-                                </div>
-                            </div>
-                            <?php if ($rentalPaidDate !== '' || $rentalNote !== ''): ?>
-                                <p class="rental-note">
-                                    <?= $rentalPaidDate !== '' ? 'Last Paid: '.h($rentalPaidDate) : '' ?>
-                                    <?= ($rentalPaidDate !== '' && $rentalNote !== '') ? ' · ' : '' ?>
-                                    <?= $rentalNote !== '' ? h($rentalNote) : '' ?>
+                        <div class="member-thumb-body">
+                            <h3><a href="<?= h($profileUrl) ?>"><?= h($entry['firm_name']) ?></a></h3>
+                            <?php if ($entry['representative'] !== '' || $entry['location'] !== ''): ?>
+                                <p class="member-thumb-rep">
+                                    <?= h($entry['representative'] !== '' ? $entry['representative'] : 'TTIG Member') ?>
+                                    <?= $entry['location'] !== '' ? ' · '.h($entry['location']) : '' ?>
                                 </p>
                             <?php endif; ?>
+                            <p class="member-thumb-excerpt"><?= h($aboutSnippet) ?></p>
+                        </div>
+
+                        <div class="member-thumb-foot">
+                            <span class="member-role-note"><?= h($entry['badge']) ?></span>
+                            <a class="text-link member-profile-link" href="<?= h($profileUrl) ?>">Full Profile →</a>
                         </div>
                     </article>
                 <?php endforeach; ?>
             </div>
             <div class="card spaced-top-sm empty-state" data-directory-empty<?= $filteredDirectory ? ' hidden' : '' ?>>
                 <h3>No matching members found</h3>
-                <p class="muted-copy">Try a different search term or reset the category filter.</p>
+                <p class="muted-copy">Try a different search term, letter, or reset the category filter.</p>
                 <a class="button dark-btn" href="<?= h(pageUrl($siteRoot, 'directory')) ?>" data-directory-reset>Show All Members</a>
             </div>
         <?php endif; ?>
 
         <div class="notice spaced-top-sm directory-note">
-            <strong>Official Directory &amp; Member Verification:</strong> Founding member firms and applicants whose membership numbers have been allotted by the Managing Committee are published here. Existing TTIG members who wish to update their firm profile or verify a member's standing can <a href="<?= h(pageUrl($siteRoot, 'contact')) ?>">contact the TTIG Secretariat</a>.
+            <strong>Official Directory &amp; Member Verification:</strong> Founding member firms and applicants whose membership numbers have been allotted by the Managing Committee are listed alphabetically A–Z. Select any member thumbnail to view the complete firm profile.
         </div>
     </div>
+
+<?php break; case 'member': ?>
+    <?php
+    $directoryEntries = ttigBuildPublicDirectory($founders, $siteRoot);
+    $memberId = trim((string) ($_GET['id'] ?? ''));
+    $memberIdx = -1;
+    $memberEntry = null;
+    foreach ($directoryEntries as $i => $mRow) {
+        if (($mRow['profile_id'] ?? '') === $memberId) {
+            $memberEntry = $mRow;
+            $memberIdx = $i;
+            break;
+        }
+    }
+    if ($memberEntry) {
+        $rawWebsite = trim((string) $memberEntry['website']);
+        $websiteHref = '';
+        if ($rawWebsite !== '') {
+            $websiteHref = preg_match('#^https?://#i', $rawWebsite) ? $rawWebsite : 'https://'.$rawWebsite;
+        }
+        $prevMember = $memberIdx > 0 ? $directoryEntries[$memberIdx - 1] : null;
+        $nextMember = ($memberIdx >= 0 && $memberIdx + 1 < count($directoryEntries)) ? $directoryEntries[$memberIdx + 1] : null;
+    }
+    ?>
+    <?php if (!$memberEntry): ?>
+        <?php renderPageBanner(
+            'Membership Directory',
+            'Member Profile Not Found',
+            'The requested member profile may have been updated or moved. Browse the alphabetical Membership Directory below.',
+            $assetBase.'ttig-boulevard.jpg',
+            '<div class="actions"><a class="button" href="'.h(pageUrl($siteRoot, 'directory')).'">← Back to Membership Directory</a></div>'
+        ); ?>
+    <?php else: ?>
+        <?php renderPageBanner(
+            (string) ($memberEntry['category'] ?? 'TTIG Member'),
+            (string) ($memberEntry['firm_name'] ?? ''),
+            trim((string) ($memberEntry['representative'] ?? '')) !== ''
+                ? 'Represented by '.(string) $memberEntry['representative'].' · '.(string) (($memberEntry['location'] ?? '') ?: 'Jammu & Kashmir')
+                : 'Registered Member · Tourist Trade Interest Guild (Jammu & Kashmir)',
+            $assetBase.'ttig-boulevard.jpg',
+            '<div class="actions"><a class="button secondary" href="'.h(pageUrl($siteRoot, 'directory')).'">← All Members (A–Z)</a></div>'
+        ); ?>
+
+        <div class="wrap section">
+            <article class="card member-full-card<?= str_contains(strtolower((string) ($memberEntry['badge'] ?? '')), 'founding') ? ' is-founding' : '' ?>" data-reveal>
+                <div class="member-full-head">
+                    <div class="member-full-visuals">
+                        <?php renderMemberLogoBox($memberEntry, $siteRoot, true); ?>
+                        <?php renderMemberPhotoBox($memberEntry, $siteRoot, true); ?>
+                    </div>
+                    <div class="member-head-main">
+                        <div class="member-badges">
+                            <span class="member-cat-pill"><?= h((string) $memberEntry['category']) ?></span>
+                            <?php if ($memberEntry['badge'] !== ''): ?>
+                                <span class="member-role-pill"><?= h((string) $memberEntry['badge']) ?></span>
+                            <?php endif; ?>
+                            <?php if ($memberEntry['dot_approved'] === 'Yes'): ?>
+                                <span class="member-dot-pill">DoT Approved</span>
+                            <?php endif; ?>
+                        </div>
+                        <h2><?= h((string) $memberEntry['firm_name']) ?></h2>
+                        <?php if ($memberEntry['membership_no'] !== '' || $memberEntry['member_since'] !== ''): ?>
+                            <p class="member-id-line">
+                                <?php if ($memberEntry['membership_no'] !== ''): ?>
+                                    <span><strong>Membership No:</strong> <?= h((string) $memberEntry['membership_no']) ?></span>
+                                <?php endif; ?>
+                                <?php if ($memberEntry['member_since'] !== ''): ?>
+                                    <span><strong>Member Since:</strong> <?= h((string) $memberEntry['member_since']) ?></span>
+                                <?php endif; ?>
+                            </p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="member-about-block">
+                    <span class="member-sub-kicker">About Company</span>
+                    <p class="member-about"><?= trim((string) ($memberEntry['about_company'] ?? '')) !== '' ? nl2br(h((string) $memberEntry['about_company'])) : 'Registered travel &amp; tourism enterprise affiliated with the Tourist Trade Interest Guild (TTIG), Jammu &amp; Kashmir.' ?></p>
+                </div>
+
+                <div class="member-full-details">
+                    <span class="member-sub-kicker">Business &amp; Contact Particulars</span>
+                    <dl class="member-meta-list member-meta-grid">
+                        <?php if ($memberEntry['representative'] !== ''): ?>
+                            <div>
+                                <dt>Representative</dt>
+                                <dd><?= h((string) $memberEntry['representative']) ?></dd>
+                            </div>
+                        <?php endif; ?>
+                        <div>
+                            <dt>Trade Sector</dt>
+                            <dd><?= h((string) $memberEntry['category']) ?></dd>
+                        </div>
+                        <?php if ($memberEntry['location'] !== ''): ?>
+                            <div>
+                                <dt>Office Location</dt>
+                                <dd><?= h((string) $memberEntry['location']) ?></dd>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($memberEntry['phone'] !== ''): ?>
+                            <div>
+                                <dt>Phone</dt>
+                                <dd><a href="tel:<?= h((string) preg_replace('/[^+\d]/', '', (string) $memberEntry['phone'])) ?>"><?= h((string) $memberEntry['phone']) ?></a></dd>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($memberEntry['email'] !== ''): ?>
+                            <div>
+                                <dt>Email</dt>
+                                <dd><a href="mailto:<?= h((string) $memberEntry['email']) ?>"><?= h((string) $memberEntry['email']) ?></a></dd>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($websiteHref !== ''): ?>
+                            <div>
+                                <dt>Website</dt>
+                                <dd><a href="<?= h($websiteHref) ?>" target="_blank" rel="noopener noreferrer"><?= h($rawWebsite) ?></a></dd>
+                            </div>
+                        <?php endif; ?>
+                    </dl>
+                </div>
+            </article>
+
+            <nav class="member-profile-nav spaced-top-sm" aria-label="Browse neighboring members">
+                <div>
+                    <?php if ($prevMember): ?>
+                        <a class="button outline-dark" href="<?= h($siteRoot.'?page=member&id='.rawurlencode((string) $prevMember['profile_id'])) ?>">← <?= h((string) $prevMember['firm_name']) ?></a>
+                    <?php else: ?>
+                        <a class="button outline-dark" href="<?= h(pageUrl($siteRoot, 'directory')) ?>">← Directory Index (A–Z)</a>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <?php if ($nextMember): ?>
+                        <a class="button dark-btn" href="<?= h($siteRoot.'?page=member&id='.rawurlencode((string) $nextMember['profile_id'])) ?>"><?= h((string) $nextMember['firm_name']) ?> →</a>
+                    <?php endif; ?>
+                </div>
+            </nav>
+        </div>
+    <?php endif; ?>
 
 <?php break; case 'updates': ?>
     <?php
@@ -1701,7 +1874,7 @@ if ($page === 'admin') {
     </div>
 
 <?php break; case 'admin': ?>
-    <?php ttigRenderAdminPage($siteRoot, $assetBase, $adminFlash, $directoryCategories, $defaultUpdates, $updateTypes, $founders); ?>
+    <?php ttigRenderAdminPage($siteRoot, $assetBase, $adminFlash, $directoryCategories, $defaultUpdates, $updateTypes, $founders, $leadership); ?>
 
 <?php break; default: ?>
     <?php renderPageBanner(

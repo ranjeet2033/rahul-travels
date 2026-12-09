@@ -105,6 +105,9 @@
         searchSelector,
         pillSelector,
         pillAttr,
+        alphaPillSelector,
+        alphaAttr,
+        cardAlphaAttr,
         cardSelector,
         cardFilterAttr,
         countSelector,
@@ -119,6 +122,7 @@
         }
         const searchInput = searchSelector ? root.querySelector(searchSelector) : null;
         const pills = Array.from(root.querySelectorAll(pillSelector));
+        const alphaPills = alphaPillSelector ? Array.from(root.querySelectorAll(alphaPillSelector)) : [];
         const cards = Array.from(root.querySelectorAll(cardSelector));
         const countEl = countSelector ? root.querySelector(countSelector) : null;
         const emptyEl = emptySelector ? root.querySelector(emptySelector) : null;
@@ -130,6 +134,8 @@
 
         const activePill = pills.find((link) => link.classList.contains('is-active'));
         let activeValue = activePill ? (activePill.getAttribute(pillAttr) || 'All') : 'All';
+        const activeAlphaPill = alphaPills.find((link) => link.classList.contains('is-active'));
+        let activeAlpha = activeAlphaPill ? (activeAlphaPill.getAttribute(alphaAttr) || 'All') : 'All';
 
         const applyFilter = () => {
             const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
@@ -137,10 +143,12 @@
 
             cards.forEach((card) => {
                 const cardVal = card.getAttribute(cardFilterAttr) || '';
+                const cardAlpha = cardAlphaAttr ? (card.getAttribute(cardAlphaAttr) || '') : '';
                 const haystack = (card.getAttribute('data-search') || '').toLowerCase();
                 const catOk = activeValue === 'All' || cardVal === activeValue;
+                const alphaOk = !cardAlphaAttr || activeAlpha === 'All' || cardAlpha === activeAlpha;
                 const queryOk = !query || haystack.includes(query);
-                const show = catOk && queryOk;
+                const show = catOk && alphaOk && queryOk;
                 card.hidden = !show;
                 if (show) {
                     visible++;
@@ -170,14 +178,25 @@
             });
         });
 
+        alphaPills.forEach((link) => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                activeAlpha = link.getAttribute(alphaAttr) || 'All';
+                alphaPills.forEach((item) => item.classList.toggle('is-active', item === link));
+                applyFilter();
+            });
+        });
+
         if (resetLink) {
             resetLink.addEventListener('click', (e) => {
                 e.preventDefault();
                 activeValue = 'All';
+                activeAlpha = 'All';
                 if (searchInput) {
                     searchInput.value = '';
                 }
                 pills.forEach((item) => item.classList.toggle('is-active', item.getAttribute(pillAttr) === 'All'));
+                alphaPills.forEach((item) => item.classList.toggle('is-active', item.getAttribute(alphaAttr) === 'All'));
                 applyFilter();
             });
         }
@@ -188,6 +207,9 @@
         searchSelector: '[data-directory-search]',
         pillSelector: '[data-directory-cat]',
         pillAttr: 'data-directory-cat',
+        alphaPillSelector: 'a[data-directory-alpha]',
+        alphaAttr: 'data-directory-alpha',
+        cardAlphaAttr: 'data-alpha',
         cardSelector: '[data-directory-card]',
         cardFilterAttr: 'data-category',
         countSelector: '[data-directory-count]',
