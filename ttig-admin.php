@@ -204,6 +204,12 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
                     'ratified_on' => trim((string) ($_POST['ratified_on'] ?? '')),
                     'membership_no' => trim((string) ($_POST['membership_no'] ?? '')),
                     'certificate_issued_on' => trim((string) ($_POST['certificate_issued_on'] ?? '')),
+                    'rental_year' => trim((string) ($_POST['rental_year'] ?? '')),
+                    'rental_status' => ttigNormalizeRentalStatus((string) ($_POST['rental_status'] ?? 'Outstanding')),
+                    'rental_paid' => ttigCleanAmount((string) ($_POST['rental_paid'] ?? '')),
+                    'rental_outstanding' => ttigCleanAmount((string) ($_POST['rental_outstanding'] ?? '')),
+                    'rental_last_paid_on' => trim((string) ($_POST['rental_last_paid_on'] ?? '')),
+                    'rental_remarks' => trim((string) ($_POST['rental_remarks'] ?? '')),
                     'updated_at' => date('Y-m-d H:i:s'),
                 ];
                 $updated = true;
@@ -249,6 +255,12 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
         $dotApproved = (($_POST['dot_approved'] ?? 'No') === 'Yes') ? 'Yes' : 'No';
         $badge = trim((string) ($_POST['badge'] ?? ''));
         $aboutCompany = trim((string) ($_POST['about_company'] ?? ''));
+        $rentalYear = trim((string) ($_POST['rental_year'] ?? ''));
+        $rentalStatus = ttigNormalizeRentalStatus((string) ($_POST['rental_status'] ?? 'Paid'));
+        $rentalPaid = ttigCleanAmount((string) ($_POST['rental_paid'] ?? ''));
+        $rentalOutstanding = ttigCleanAmount((string) ($_POST['rental_outstanding'] ?? ''));
+        $rentalLastPaidOn = trim((string) ($_POST['rental_last_paid_on'] ?? ''));
+        $rentalRemarks = trim((string) ($_POST['rental_remarks'] ?? ''));
 
         if ($firmName === '') {
             return ['type' => 'error', 'text' => 'Firm / Company Name is required for directory listing.'];
@@ -267,6 +279,15 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
 
         $logoPath = (string) ($existingMember['logo'] ?? '');
         $photoPath = (string) ($existingMember['photo'] ?? '');
+
+        if (isset($_POST['remove_logo']) && $logoPath !== '') {
+            ttigDeletePublicFile($logoPath);
+            $logoPath = '';
+        }
+        if (isset($_POST['remove_photo']) && $photoPath !== '') {
+            ttigDeletePublicFile($photoPath);
+            $photoPath = '';
+        }
 
         $logoUpload = ttigSavePublicImage($_FILES['company_logo'] ?? null, 'members', 'logo');
         if (is_array($logoUpload) && isset($logoUpload['error'])) {
@@ -306,6 +327,12 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
             'about_company' => $aboutCompany,
             'logo' => $logoPath,
             'photo' => $photoPath,
+            'rental_year' => $rentalYear !== '' ? $rentalYear : (date('Y').'–'.substr((string) ((int) date('Y') + 1), -2)),
+            'rental_status' => $rentalStatus,
+            'rental_paid' => $rentalPaid,
+            'rental_outstanding' => $rentalOutstanding,
+            'rental_last_paid_on' => $rentalLastPaidOn,
+            'rental_remarks' => $rentalRemarks,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
 
@@ -489,7 +516,7 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
     return $flash;
 }
 
-function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, array $directoryCategories = [], array $defaultUpdates = [], array $updateTypes = []): void
+function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, array $directoryCategories = [], array $defaultUpdates = [], array $updateTypes = [], array $founders = []): void
 {
     $csrf = ttigCsrfToken();
     $adminUrl = $siteRoot.'?page=admin';
@@ -906,6 +933,46 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                         break;
                     }
                 }
+            } elseif (isset($_GET['prefill_founder']) && is_numeric($_GET['prefill_founder'])) {
+                $fIdx = (int) $_GET['prefill_founder'];
+                if (isset($founders[$fIdx])) {
+                    $fRow = $founders[$fIdx];
+                    $editMember = [
+                        'id' => '',
+                        'firm_name' => (string) ($fRow['firm'] ?? ''),
+                        'category' => 'Travel Agents & Tour Operators',
+                        'representative' => (string) ($fRow['name'] ?? ''),
+                        'membership_no' => '',
+                        'member_since' => '2013',
+                        'location' => 'Jammu & Kashmir',
+                        'phone' => '',
+                        'email' => '',
+                        'website' => '',
+                        'dot_approved' => 'Yes',
+                        'badge' => (string) ($fRow['role'] ?? 'Founding Member'),
+                        'about_company' => (string) ($fRow['about_company'] ?? ''),
+                        'rental_year' => date('Y').'–'.substr((string) ((int) date('Y') + 1), -2),
+                        'rental_status' => 'Paid',
+                        'rental_paid' => '5000',
+                        'rental_outstanding' => '0',
+                        'rental_last_paid_on' => '',
+                        'rental_remarks' => '',
+                    ];
+                }
+            }
+            $customFirmMap = [];
+            foreach ($dirMembers as $dm) {
+                $norm = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) ($dm['firm_name'] ?? ''))));
+                if ($norm !== '') {
+                    $customFirmMap[$norm] = true;
+                }
+            }
+            $pendingFounders = [];
+            foreach ($founders as $fIdx => $fRow) {
+                $norm = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) ($fRow['firm'] ?? ''))));
+                if ($norm !== '' && !isset($customFirmMap[$norm])) {
+                    $pendingFounders[$fIdx] = $fRow;
+                }
             }
             $catOptions = $directoryCategories ?: [
                 'Travel Agents & Tour Operators',
@@ -914,9 +981,19 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                 'Transport & Aviation',
                 'Other Tourism Services',
             ];
+            $rentalOptions = ttigRentalStatuses();
+            $defaultRentalYear = date('Y').'–'.substr((string) ((int) date('Y') + 1), -2);
             ?>
             <div class="notice" style="margin-bottom:1.35rem;">
-                <strong>Public Membership Directory Sync:</strong> The public <a href="<?= h(pageUrl($siteRoot, 'directory')) ?>">Membership Directory</a> automatically lists all 4 Founding Member firms, all online applications marked <strong>Allotted</strong> (<?= $counts['allotted'] ?>), and any existing TTIG members added below.
+                <strong>Public Membership Directory Sync:</strong> The public <a href="<?= h(pageUrl($siteRoot, 'directory')) ?>">Membership Directory</a> automatically lists all 4 Founding Member firms, all online applications marked <strong>Allotted</strong> (<?= $counts['allotted'] ?>), and any members added below.
+                <?php if ($pendingFounders): ?>
+                    <div class="spaced-top-xs" style="display:flex; flex-wrap:wrap; gap:.45rem; align-items:center;">
+                        <small style="font-weight:600; color:var(--ink-soft);">Customize Founding Profile / Yearly Rentals:</small>
+                        <?php foreach ($pendingFounders as $fIdx => $fRow): ?>
+                            <a class="button outline-dark btn-sm" href="<?= h($adminUrl) ?>&amp;tab=directory&amp;prefill_founder=<?= (int) $fIdx ?>#admin-editor">Edit <?= h((string) $fRow['firm']) ?></a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div class="admin-detail-grid">
@@ -924,7 +1001,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                     <?php if (!$dirMembers): ?>
                         <div class="card empty-state">
                             <h3>No custom directory entries yet</h3>
-                            <p class="muted-copy">Use the form to add existing TTIG member firms so they appear in the public Membership Directory.</p>
+                            <p class="muted-copy">Use the form (or click a Founding Member button above) to upload logos, member photos, company info, and paid / outstanding yearly rentals.</p>
                         </div>
                     <?php else: ?>
                         <div class="admin-table-wrap">
@@ -933,12 +1010,17 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                                     <tr>
                                         <th>Firm &amp; Category</th>
                                         <th>Representative</th>
-                                        <th>Contact &amp; Mem. No</th>
+                                        <th>Yearly Rental</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($dirMembers as $dm): ?>
+                                        <?php
+                                        $rStatus = ttigNormalizeRentalStatus((string) ($dm['rental_status'] ?? 'Secretariat Ledger'));
+                                        $rPaidStr = ttigFormatInr((string) ($dm['rental_paid'] ?? ''));
+                                        $rDueStr = ttigFormatInr((string) ($dm['rental_outstanding'] ?? ''));
+                                        ?>
                                         <tr>
                                             <td data-label="Firm & Category">
                                                 <strong><?= h((string) ($dm['firm_name'] ?? '')) ?></strong>
@@ -946,11 +1028,11 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                                             </td>
                                             <td data-label="Representative">
                                                 <strong><?= h((string) (($dm['representative'] ?? '') ?: '—')) ?></strong>
-                                                <small><?= h((string) (($dm['location'] ?? '') ?: 'Jammu & Kashmir')) ?></small>
+                                                <small><?= h((string) (($dm['membership_no'] ?? '') ?: (($dm['location'] ?? '') ?: 'Jammu & Kashmir'))) ?></small>
                                             </td>
-                                            <td data-label="Contact & Mem. No">
-                                                <span><?= h((string) (($dm['membership_no'] ?? '') ?: '—')) ?></span>
-                                                <small><?= h((string) (($dm['phone'] ?? '') ?: ($dm['email'] ?? ''))) ?></small>
+                                            <td data-label="Yearly Rental">
+                                                <span class="rental-pill is-<?= h(strtolower(str_replace(' ', '-', $rStatus))) ?>"><?= h($rStatus) ?></span>
+                                                <small>Paid: <?= h($rPaidStr) ?> · Due: <?= h($rDueStr) ?></small>
                                             </td>
                                             <td data-label="Actions">
                                                 <div class="admin-row-actions">
@@ -973,8 +1055,8 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
 
                 <aside id="admin-editor">
                     <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>" enctype="multipart/form-data">
-                        <p class="eyebrow"><?= $editMember ? 'Edit Listing' : 'Add Existing Member' ?></p>
-                        <h2><?= $editMember ? 'Update Directory Entry' : 'Add to Directory' ?></h2>
+                        <p class="eyebrow"><?= !empty($editMember['id']) ? 'Edit Listing' : 'Add / Customize Member' ?></p>
+                        <h2><?= !empty($editMember['id']) ? 'Update Directory Entry' : (!empty($editMember) ? 'Customize Founding Profile' : 'Add to Directory') ?></h2>
                         <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
                         <input type="hidden" name="admin_action" value="save_directory_member">
                         <input type="hidden" name="member_id" value="<?= h((string) ($editMember['id'] ?? '')) ?>">
@@ -1006,12 +1088,17 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                         <?php if (!empty($editMember['logo']) || !empty($editMember['photo'])): ?>
                             <div class="admin-thumb-preview">
                                 <?php if (!empty($editMember['logo'])): ?>
-                                    <img src="<?= h($siteRoot.ltrim((string) $editMember['logo'], '/')) ?>" alt="Current logo">
+                                    <label class="admin-thumb-item">
+                                        <img src="<?= h($siteRoot.ltrim((string) $editMember['logo'], '/')) ?>" alt="Current logo">
+                                        <span><input type="checkbox" name="remove_logo" value="1"> Remove logo</span>
+                                    </label>
                                 <?php endif; ?>
                                 <?php if (!empty($editMember['photo'])): ?>
-                                    <img src="<?= h($siteRoot.ltrim((string) $editMember['photo'], '/')) ?>" alt="Current member photo" style="border-radius:999px;">
+                                    <label class="admin-thumb-item">
+                                        <img src="<?= h($siteRoot.ltrim((string) $editMember['photo'], '/')) ?>" alt="Current member photo" style="border-radius:999px;">
+                                        <span><input type="checkbox" name="remove_photo" value="1"> Remove photo</span>
+                                    </label>
                                 <?php endif; ?>
-                                <small>Current logo / photo (upload to replace)</small>
                             </div>
                         <?php endif; ?>
 
@@ -1071,8 +1158,46 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                             <input type="text" name="badge" value="<?= h((string) ($editMember['badge'] ?? '')) ?>" placeholder="e.g. Guild Member, Executive Member">
                         </label>
 
+                        <div class="admin-rental-fieldset">
+                            <p class="eyebrow" style="margin-bottom:.35rem;">Yearly Rentals (Annual Subscription ₹5,000/yr)</p>
+                            <div class="field-row">
+                                <label>
+                                    <span>Subscription Year</span>
+                                    <input type="text" name="rental_year" value="<?= h((string) (($editMember['rental_year'] ?? '') ?: $defaultRentalYear)) ?>" placeholder="e.g. <?= h($defaultRentalYear) ?>">
+                                </label>
+                                <label>
+                                    <span>Rental Status</span>
+                                    <select name="rental_status">
+                                        <?php foreach ($rentalOptions as $rOpt): ?>
+                                            <option value="<?= h($rOpt) ?>"<?= (($editMember['rental_status'] ?? 'Paid') === $rOpt) ? ' selected' : '' ?>><?= h($rOpt) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="field-row">
+                                <label>
+                                    <span>Paid Amount (₹)</span>
+                                    <input type="number" name="rental_paid" min="0" value="<?= h((string) ($editMember['rental_paid'] ?? '5000')) ?>" placeholder="e.g. 5000">
+                                </label>
+                                <label>
+                                    <span>Outstanding Balance (₹)</span>
+                                    <input type="number" name="rental_outstanding" min="0" value="<?= h((string) ($editMember['rental_outstanding'] ?? '0')) ?>" placeholder="e.g. 0">
+                                </label>
+                            </div>
+                            <div class="field-row">
+                                <label>
+                                    <span>Last Payment Date</span>
+                                    <input type="date" name="rental_last_paid_on" value="<?= h((string) ($editMember['rental_last_paid_on'] ?? '')) ?>">
+                                </label>
+                                <label>
+                                    <span>Rental Remarks / History</span>
+                                    <input type="text" name="rental_remarks" value="<?= h((string) ($editMember['rental_remarks'] ?? '')) ?>" placeholder="e.g. FY 2025-26 Paid · Receipt #108">
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="actions" style="margin-top:.35rem;">
-                            <button class="button dark-btn" type="submit"><?= $editMember ? 'Save Changes' : 'Add Member to Directory' ?></button>
+                            <button class="button dark-btn" type="submit"><?= !empty($editMember['id']) ? 'Save Changes' : 'Save Member to Directory' ?></button>
                             <?php if ($editMember): ?>
                                 <a class="button outline-dark" href="<?= h($adminUrl) ?>&amp;tab=directory">Cancel</a>
                             <?php endif; ?>
@@ -1133,6 +1258,44 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                             <span>Issued Certificate On</span>
                             <input type="date" name="certificate_issued_on" value="<?= h((string) ($office['certificate_issued_on'] ?? '')) ?>">
                         </label>
+
+                        <div class="admin-rental-fieldset">
+                            <p class="eyebrow" style="margin-bottom:.35rem;">Yearly Rentals Ledger</p>
+                            <div class="field-row">
+                                <label>
+                                    <span>Subscription Year</span>
+                                    <input type="text" name="rental_year" value="<?= h((string) (($office['rental_year'] ?? '') ?: (date('Y').'–'.substr((string) ((int) date('Y') + 1), -2)))) ?>">
+                                </label>
+                                <label>
+                                    <span>Rental Status</span>
+                                    <select name="rental_status">
+                                        <?php foreach (ttigRentalStatuses() as $rOpt): ?>
+                                            <option value="<?= h($rOpt) ?>"<?= (($office['rental_status'] ?? 'Outstanding') === $rOpt) ? ' selected' : '' ?>><?= h($rOpt) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="field-row">
+                                <label>
+                                    <span>Paid Amount (₹)</span>
+                                    <input type="number" name="rental_paid" min="0" value="<?= h((string) ($office['rental_paid'] ?? '0')) ?>">
+                                </label>
+                                <label>
+                                    <span>Outstanding (₹)</span>
+                                    <input type="number" name="rental_outstanding" min="0" value="<?= h((string) ($office['rental_outstanding'] ?? '5000')) ?>">
+                                </label>
+                            </div>
+                            <div class="field-row">
+                                <label>
+                                    <span>Last Paid Date</span>
+                                    <input type="date" name="rental_last_paid_on" value="<?= h((string) ($office['rental_last_paid_on'] ?? '')) ?>">
+                                </label>
+                                <label>
+                                    <span>Rental Remarks</span>
+                                    <input type="text" name="rental_remarks" value="<?= h((string) ($office['rental_remarks'] ?? '')) ?>" placeholder="Receipt / year details">
+                                </label>
+                            </div>
+                        </div>
 
                         <label>
                             <span>Remarks</span>

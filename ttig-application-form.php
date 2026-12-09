@@ -108,8 +108,8 @@ function ttigProcessApplicationSubmit(): array
     if ($gstNo === '') {
         $errors[] = 'Field 14: GST Registration No. is required.';
     }
-    if ($fullTimeStaff < 4) {
-        $errors[] = 'Field 18: Constitutional eligibility requires at least 4 full-time dedicated travel staff.';
+    if ($fullTimeStaff < 1) {
+        $errors[] = 'Field 18: Eligibility requires at least 1 full-time member dedicated solely to the travel business.';
     }
     if (!$declarationAccepted || $applicantSignName === '') {
         $errors[] = 'Declaration: Please accept clauses A–E and enter Name & Designation.';
@@ -188,6 +188,12 @@ function ttigProcessApplicationSubmit(): array
             'ratified_on' => '',
             'membership_no' => '',
             'certificate_issued_on' => '',
+            'rental_year' => date('Y').'–'.substr((string) ((int) date('Y') + 1), -2),
+            'rental_status' => 'Outstanding',
+            'rental_paid' => '0',
+            'rental_outstanding' => '5000',
+            'rental_last_paid_on' => '',
+            'rental_remarks' => '',
             'updated_at' => date('Y-m-d H:i:s'),
         ],
     ];
@@ -210,7 +216,8 @@ function renderOfficialApplicationSheet(array $app, string $assetBase, bool $all
     $supp = $app['supported_by'] ?? [];
     $assocList = $app['associations'] ?? [];
     if (!empty($app['association_other'])) {
-        $assocList[] = $app['association_other'];
+        $assocList = array_values(array_filter($assocList, static fn ($a): bool => $a !== 'Any other'));
+        $assocList[] = 'Any other: '.$app['association_other'];
     }
     ?>
     <article class="pdf-sheet" id="printable-sheet">

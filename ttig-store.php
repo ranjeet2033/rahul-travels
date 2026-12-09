@@ -283,11 +283,38 @@ function ttigNormalizeDirectoryCategory(string $raw): string
     return 'Other Tourism Services';
 }
 
+function ttigRentalStatuses(): array
+{
+    return ['Paid', 'Outstanding', 'Partial', 'Secretariat Ledger'];
+}
+
+function ttigNormalizeRentalStatus(string $raw): string
+{
+    $val = trim($raw);
+    return in_array($val, ttigRentalStatuses(), true) ? $val : 'Secretariat Ledger';
+}
+
+function ttigCleanAmount(string $raw): string
+{
+    $digits = preg_replace('/[^\d]/', '', $raw);
+    return $digits === null ? '' : $digits;
+}
+
+function ttigFormatInr(string $raw): string
+{
+    $digits = ttigCleanAmount($raw);
+    if ($digits === '') {
+        return '—';
+    }
+    return '₹'.number_format((int) $digits);
+}
+
 function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): array
 {
     $entries = [];
     $seenFirms = [];
     $normFirm = static fn (string $name): string => strtolower(trim((string) preg_replace('/\s+/', ' ', $name)));
+    $defaultYear = date('Y').'–'.substr((string) ((int) date('Y') + 1), -2);
 
     foreach (ttigLoadDirectoryMembers() as $m) {
         $firm = trim((string) ($m['firm_name'] ?? ''));
@@ -310,6 +337,12 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             'about_company' => trim((string) ($m['about_company'] ?? '')),
             'logo' => trim((string) ($m['logo'] ?? '')),
             'photo' => trim((string) ($m['photo'] ?? '')),
+            'rental_year' => trim((string) (($m['rental_year'] ?? '') ?: $defaultYear)),
+            'rental_status' => ttigNormalizeRentalStatus((string) ($m['rental_status'] ?? 'Paid')),
+            'rental_paid' => ttigCleanAmount((string) ($m['rental_paid'] ?? '')),
+            'rental_outstanding' => ttigCleanAmount((string) ($m['rental_outstanding'] ?? '')),
+            'rental_last_paid_on' => trim((string) ($m['rental_last_paid_on'] ?? '')),
+            'rental_remarks' => trim((string) ($m['rental_remarks'] ?? '')),
             'source' => 'directory',
         ];
     }
@@ -363,6 +396,12 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             'about_company' => trim((string) (($app['about_company'] ?? '') ?: ($app['contribution'] ?? ''))),
             'logo' => $logoUrl,
             'photo' => $photoUrl,
+            'rental_year' => trim((string) (($office['rental_year'] ?? '') ?: $defaultYear)),
+            'rental_status' => ttigNormalizeRentalStatus((string) ($office['rental_status'] ?? 'Outstanding')),
+            'rental_paid' => ttigCleanAmount((string) ($office['rental_paid'] ?? '0')),
+            'rental_outstanding' => ttigCleanAmount((string) ($office['rental_outstanding'] ?? '5000')),
+            'rental_last_paid_on' => trim((string) ($office['rental_last_paid_on'] ?? '')),
+            'rental_remarks' => trim((string) ($office['rental_remarks'] ?? '')),
             'source' => 'application',
         ];
     }
@@ -385,9 +424,15 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             'website' => '',
             'dot_approved' => '',
             'badge' => trim((string) ($founder['role'] ?? 'Founding Member')),
-            'about_company' => '',
-            'logo' => '',
-            'photo' => '',
+            'about_company' => trim((string) ($founder['about_company'] ?? '')),
+            'logo' => trim((string) ($founder['logo'] ?? '')),
+            'photo' => trim((string) ($founder['photo'] ?? '')),
+            'rental_year' => trim((string) (($founder['rental_year'] ?? '') ?: $defaultYear)),
+            'rental_status' => ttigNormalizeRentalStatus((string) ($founder['rental_status'] ?? 'Secretariat Ledger')),
+            'rental_paid' => ttigCleanAmount((string) ($founder['rental_paid'] ?? '')),
+            'rental_outstanding' => ttigCleanAmount((string) ($founder['rental_outstanding'] ?? '')),
+            'rental_last_paid_on' => trim((string) ($founder['rental_last_paid_on'] ?? '')),
+            'rental_remarks' => trim((string) ($founder['rental_remarks'] ?? '')),
             'source' => 'founder',
         ];
     }

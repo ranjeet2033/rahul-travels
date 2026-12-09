@@ -307,6 +307,72 @@ if ($page === 'admin') {
         </div>
     </section>
 
+    <section class="tint home-updates-top" data-updates-root>
+        <div class="wrap section">
+            <?php $homeUpdates = ttigGetPublicUpdates($defaultUpdates); ?>
+            <div class="section-head" data-reveal>
+                <div>
+                    <p class="eyebrow">Secretariat Desk · Latest Announcements</p>
+                    <h2>Notices, Posts, News &amp; Events</h2>
+                </div>
+                <a class="text-link" href="<?= h(pageUrl($siteRoot, 'updates')) ?>">View all notices &amp; events →</a>
+            </div>
+
+            <?php if ($homeUpdates): ?>
+                <div class="news-marquee" data-marquee aria-label="Latest news and notices ticker">
+                    <span class="marquee-badge">Latest Updates</span>
+                    <div class="marquee-viewport">
+                        <div class="marquee-track">
+                            <?php foreach (array_merge($homeUpdates, $homeUpdates) as $mqItem): ?>
+                                <a class="marquee-item" href="<?= h($siteRoot) ?>?page=post&amp;id=<?= h(rawurlencode((string) ($mqItem['id'] ?? ''))) ?>">
+                                    <span class="marquee-type"><?= h(ttigNormalizeUpdateType((string) ($mqItem['type'] ?? 'Notice'))) ?></span>
+                                    <span><?= h((string) ($mqItem['title'] ?? '')) ?></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <button class="marquee-toggle" type="button" data-marquee-toggle aria-pressed="false" aria-label="Pause news ticker">Pause</button>
+                </div>
+            <?php endif; ?>
+
+            <div class="slider-toolbar">
+                <?php $updatePlurals = ['Notice' => 'Notices', 'Post' => 'Posts', 'News' => 'News', 'Event' => 'Events']; ?>
+                <div class="status-filter-pills updates-pills" role="navigation" aria-label="Filter updates by type">
+                    <?php foreach (array_merge(['All'], $updateTypes) as $uType): ?>
+                        <a class="<?= $uType === 'All' ? 'is-active' : '' ?>" href="<?= h(pageUrl($siteRoot, 'updates').($uType !== 'All' ? '&type='.rawurlencode($uType) : '')) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All Updates' : ($updatePlurals[$uType] ?? $uType)) ?></a>
+                    <?php endforeach; ?>
+                </div>
+                <?php if ($homeUpdates): ?>
+                    <div class="slider-controls" aria-label="Slider controls">
+                        <button class="slider-btn" type="button" data-slider-prev aria-label="Previous posts">‹</button>
+                        <button class="slider-btn" type="button" data-slider-next aria-label="Next posts">›</button>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <?php if (!$homeUpdates): ?>
+                <div class="card spaced-top-sm empty-state">
+                    <h3>No active notices at the moment</h3>
+                    <p class="muted-copy">Official guild circulars, news, and upcoming trade events will appear here when published by the Secretariat.</p>
+                </div>
+            <?php else: ?>
+                <div class="updates-slider" data-updates-slider>
+                    <div class="updates-slider-track" data-slider-track>
+                        <?php foreach ($homeUpdates as $upd): ?>
+                            <?php renderUpdateCard($upd, $siteRoot, false, true); ?>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <div class="slider-dots" data-slider-dots aria-label="Slide indicators"></div>
+                <div class="card spaced-top-sm empty-state" data-updates-empty hidden>
+                    <h3>No updates in this category yet</h3>
+                    <p class="muted-copy">Check back soon or view all guild updates.</p>
+                    <a class="button dark-btn" href="<?= h(pageUrl($siteRoot, 'updates')) ?>" data-updates-reset>Show All Updates</a>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+
     <section class="stats-bar" aria-label="Key guild facts">
         <div class="wrap stats-grid">
             <?php foreach ($highlights as $idx => $item): ?>
@@ -426,72 +492,6 @@ if ($page === 'admin') {
             <img src="<?= h($assetBase) ?>ttig-conference.jpg" alt="Tourism industry executives seated in a Srinagar heritage wood-paneled conference hall" loading="lazy">
             <figcaption>Executive leadership &amp; travel trade consultations in Srinagar.</figcaption>
         </figure>
-    </section>
-
-    <section class="tint" data-updates-root>
-        <div class="wrap section">
-            <?php $homeUpdates = ttigGetPublicUpdates($defaultUpdates); ?>
-            <div class="section-head" data-reveal>
-                <div>
-                    <p class="eyebrow">Secretariat Desk · Latest Announcements</p>
-                    <h2>Notices, Posts, News &amp; Events</h2>
-                </div>
-                <a class="text-link" href="<?= h(pageUrl($siteRoot, 'updates')) ?>">View all notices &amp; events →</a>
-            </div>
-
-            <?php if ($homeUpdates): ?>
-                <div class="news-marquee" data-marquee aria-label="Latest news and notices ticker">
-                    <span class="marquee-badge">Latest Updates</span>
-                    <div class="marquee-viewport">
-                        <div class="marquee-track">
-                            <?php foreach (array_merge($homeUpdates, $homeUpdates) as $mqItem): ?>
-                                <a class="marquee-item" href="<?= h($siteRoot) ?>?page=post&amp;id=<?= h(rawurlencode((string) ($mqItem['id'] ?? ''))) ?>">
-                                    <span class="marquee-type"><?= h(ttigNormalizeUpdateType((string) ($mqItem['type'] ?? 'Notice'))) ?></span>
-                                    <span><?= h((string) ($mqItem['title'] ?? '')) ?></span>
-                                </a>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                    <button class="marquee-toggle" type="button" data-marquee-toggle aria-pressed="false" aria-label="Pause news ticker">Pause</button>
-                </div>
-            <?php endif; ?>
-
-            <div class="slider-toolbar">
-                <?php $updatePlurals = ['Notice' => 'Notices', 'Post' => 'Posts', 'News' => 'News', 'Event' => 'Events']; ?>
-                <div class="status-filter-pills updates-pills" role="navigation" aria-label="Filter updates by type">
-                    <?php foreach (array_merge(['All'], $updateTypes) as $uType): ?>
-                        <a class="<?= $uType === 'All' ? 'is-active' : '' ?>" href="<?= h(pageUrl($siteRoot, 'updates').($uType !== 'All' ? '&type='.rawurlencode($uType) : '')) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All Updates' : ($updatePlurals[$uType] ?? $uType)) ?></a>
-                    <?php endforeach; ?>
-                </div>
-                <?php if ($homeUpdates): ?>
-                    <div class="slider-controls" aria-label="Slider controls">
-                        <button class="slider-btn" type="button" data-slider-prev aria-label="Previous posts">‹</button>
-                        <button class="slider-btn" type="button" data-slider-next aria-label="Next posts">›</button>
-                    </div>
-                <?php endif; ?>
-            </div>
-
-            <?php if (!$homeUpdates): ?>
-                <div class="card spaced-top-sm empty-state">
-                    <h3>No active notices at the moment</h3>
-                    <p class="muted-copy">Official guild circulars, news, and upcoming trade events will appear here when published by the Secretariat.</p>
-                </div>
-            <?php else: ?>
-                <div class="updates-slider" data-updates-slider>
-                    <div class="updates-slider-track" data-slider-track>
-                        <?php foreach ($homeUpdates as $upd): ?>
-                            <?php renderUpdateCard($upd, $siteRoot, false, true); ?>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-                <div class="slider-dots" data-slider-dots aria-label="Slide indicators"></div>
-                <div class="card spaced-top-sm empty-state" data-updates-empty hidden>
-                    <h3>No updates in this category yet</h3>
-                    <p class="muted-copy">Check back soon or view all guild updates.</p>
-                    <a class="button dark-btn" href="<?= h(pageUrl($siteRoot, 'updates')) ?>" data-updates-reset>Show All Updates</a>
-                </div>
-            <?php endif; ?>
-        </div>
     </section>
 
     <section class="join-band" data-reveal>
@@ -886,6 +886,9 @@ if ($page === 'admin') {
             $entry['membership_no'],
             $entry['location'],
             $entry['badge'],
+            $entry['about_company'] ?? '',
+            $entry['rental_status'] ?? '',
+            $entry['rental_year'] ?? '',
         ]));
         return str_contains($haystack, strtolower($dirQuery));
     }));
@@ -964,6 +967,9 @@ if ($page === 'admin') {
                         $entry['membership_no'],
                         $entry['location'],
                         $entry['badge'],
+                        $entry['about_company'] ?? '',
+                        $entry['rental_status'] ?? '',
+                        $entry['rental_year'] ?? '',
                     ]));
                     if ($matchesServerFilter && $dirQuery !== '') {
                         $matchesServerFilter = str_contains($searchBlob, strtolower($dirQuery));
@@ -973,20 +979,27 @@ if ($page === 'admin') {
                     if ($rawWebsite !== '') {
                         $websiteHref = preg_match('#^https?://#i', $rawWebsite) ? $rawWebsite : 'https://'.$rawWebsite;
                     }
-                    ?>
-                    <?php
                     $isFounding = str_contains(strtolower((string) ($entry['badge'] ?? '')), 'founding');
                     $logoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['logo'] ?? ''));
                     $photoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['photo'] ?? ''));
                     $aboutText = trim((string) ($entry['about_company'] ?? ''));
+                    $rentalYear = trim((string) ($entry['rental_year'] ?? '2026–27'));
+                    $rentalStatus = ttigNormalizeRentalStatus((string) ($entry['rental_status'] ?? 'Secretariat Ledger'));
+                    $rentalSlug = strtolower(str_replace(' ', '-', $rentalStatus));
+                    $rentalPaid = ttigFormatInr((string) ($entry['rental_paid'] ?? ''));
+                    $rentalDue = ttigFormatInr((string) ($entry['rental_outstanding'] ?? ''));
+                    $rentalPaidDate = trim((string) ($entry['rental_last_paid_on'] ?? ''));
+                    $rentalNote = trim((string) ($entry['rental_remarks'] ?? ''));
+                    $repInitials = ttigFirmInitials((string) (($entry['representative'] ?? '') ?: $entry['firm_name']));
                     ?>
                     <article class="card member-card<?= $isFounding ? ' is-founding' : '' ?>" data-reveal data-directory-card data-category="<?= h($entry['category']) ?>" data-search="<?= h($searchBlob) ?>"<?= $matchesServerFilter ? '' : ' hidden' ?>>
                         <div class="member-profile-head">
-                            <div class="member-logo-box">
+                            <div class="member-logo-box" title="Company Logo">
                                 <?php if ($logoSrc !== ''): ?>
-                                    <img src="<?= h($logoSrc) ?>" alt="<?= h($entry['firm_name']) ?> Logo" loading="lazy">
+                                    <img src="<?= h($logoSrc) ?>" alt="<?= h($entry['firm_name']) ?> Company Logo" loading="lazy">
                                 <?php else: ?>
-                                    <span><?= h(ttigFirmInitials((string) $entry['firm_name'])) ?></span>
+                                    <span class="logo-initials"><?= h(ttigFirmInitials((string) $entry['firm_name'])) ?></span>
+                                    <small class="logo-caption">Logo</small>
                                 <?php endif; ?>
                             </div>
                             <div class="member-head-main">
@@ -1001,16 +1014,20 @@ if ($page === 'admin') {
                                 </div>
                                 <h3><?= h($entry['firm_name']) ?></h3>
                             </div>
-                            <?php if ($photoSrc !== ''): ?>
-                                <div class="member-avatar-box">
-                                    <img src="<?= h($photoSrc) ?>" alt="<?= h($entry['representative'] !== '' ? $entry['representative'] : $entry['firm_name']) ?>" loading="lazy">
-                                </div>
-                            <?php endif; ?>
+                            <div class="member-avatar-box<?= $photoSrc === '' ? ' is-placeholder' : '' ?>" title="<?= $photoSrc !== '' ? 'Member Photograph' : 'Authorised Representative' ?>">
+                                <?php if ($photoSrc !== ''): ?>
+                                    <img src="<?= h($photoSrc) ?>" alt="<?= h($entry['representative'] !== '' ? $entry['representative'] : $entry['firm_name']) ?> Photo" loading="lazy">
+                                <?php else: ?>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                                    <span class="sr-only"><?= h($repInitials) ?></span>
+                                <?php endif; ?>
+                            </div>
                         </div>
 
-                        <?php if ($aboutText !== ''): ?>
-                            <p class="member-about"><?= nl2br(h($aboutText)) ?></p>
-                        <?php endif; ?>
+                        <div class="member-about-block">
+                            <span class="member-sub-kicker">About Company</span>
+                            <p class="member-about"><?= $aboutText !== '' ? nl2br(h($aboutText)) : 'Registered travel &amp; tourism enterprise affiliated with TTIG Jammu &amp; Kashmir.' ?></p>
+                        </div>
 
                         <?php if ($entry['membership_no'] !== '' || $entry['member_since'] !== ''): ?>
                             <p class="member-id-line">
@@ -1055,6 +1072,30 @@ if ($page === 'admin') {
                                 </div>
                             <?php endif; ?>
                         </dl>
+
+                        <div class="member-rental-box">
+                            <div class="rental-box-head">
+                                <span>Yearly Rentals · FY <?= h($rentalYear) ?></span>
+                                <span class="rental-pill is-<?= h($rentalSlug) ?>"><?= h($rentalStatus) ?></span>
+                            </div>
+                            <div class="rental-amounts">
+                                <div>
+                                    <small>Paid Amount</small>
+                                    <strong><?= h($rentalPaid !== '—' ? $rentalPaid : '₹5,000 / yr Tariff') ?></strong>
+                                </div>
+                                <div>
+                                    <small>Outstanding</small>
+                                    <strong class="<?= ($rentalDue !== '—' && $rentalDue !== '₹0') ? 'is-due' : '' ?>"><?= h($rentalDue !== '—' ? $rentalDue : ($rentalStatus === 'Paid' ? '₹0' : 'With Secretariat')) ?></strong>
+                                </div>
+                            </div>
+                            <?php if ($rentalPaidDate !== '' || $rentalNote !== ''): ?>
+                                <p class="rental-note">
+                                    <?= $rentalPaidDate !== '' ? 'Last Paid: '.h($rentalPaidDate) : '' ?>
+                                    <?= ($rentalPaidDate !== '' && $rentalNote !== '') ? ' · ' : '' ?>
+                                    <?= $rentalNote !== '' ? h($rentalNote) : '' ?>
+                                </p>
+                            <?php endif; ?>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             </div>
@@ -1402,7 +1443,7 @@ if ($page === 'admin') {
                 'OTHERS',
             ];
             $statuses = ['CORPORATION', 'PUBLIC LTD.', 'PVT. LTD.', 'PARTNERSHIP', 'SOLE PROP.', 'OTHERS'];
-            $associationsList = ['TASK', 'TAAK', 'JKTA', 'TAAI', 'TAFI', 'IATA', 'IATO', 'ADTOI'];
+            $associationsList = ['TASK', 'TAAK', 'JKTA', 'TAAJ', 'KHAROA', 'KHBOA', 'KTC', 'MEGA', 'KHF', 'KCCI', 'Any other'];
             ?>
 
             <form class="pdf-form-card" method="post" action="<?= h(pageUrl($siteRoot, 'apply')) ?>" enctype="multipart/form-data">
@@ -1568,7 +1609,7 @@ if ($page === 'admin') {
                                 </label>
                             <?php endforeach; ?>
                         </div>
-                        <input class="spaced-top-xs" type="text" name="association_other" value="<?= $old('association_other') ?>" placeholder="Any other association name">
+                        <input class="spaced-top-xs" type="text" name="association_other" value="<?= $old('association_other') ?>" placeholder="If 'Any other' is selected, specify association name">
                     </fieldset>
 
                     <div class="field-row">
@@ -1591,8 +1632,8 @@ if ($page === 'admin') {
                             <textarea id="contribution" name="contribution" rows="3" placeholder="Share how your firm can support TTIG initiatives"><?= $old('contribution') ?></textarea>
                         </div>
                         <div class="pdf-field">
-                            <label for="full_time_staff"><span class="field-num">18.</span> Total Full-Time Staff Dedicated Solely to Travel Business <em>(Min. 4) *</em></label>
-                            <input id="full_time_staff" type="number" name="full_time_staff" min="4" required value="<?= $old('full_time_staff') ?>" placeholder="e.g. 6">
+                            <label for="full_time_staff"><span class="field-num">18.</span> Total Full-Time Staff Dedicated Solely to Travel Business <em>(Min. 1 Member) *</em></label>
+                            <input id="full_time_staff" type="number" name="full_time_staff" min="1" required value="<?= $old('full_time_staff') ?>" placeholder="e.g. 1">
                         </div>
                     </div>
 
@@ -1660,7 +1701,7 @@ if ($page === 'admin') {
     </div>
 
 <?php break; case 'admin': ?>
-    <?php ttigRenderAdminPage($siteRoot, $assetBase, $adminFlash, $directoryCategories, $defaultUpdates, $updateTypes); ?>
+    <?php ttigRenderAdminPage($siteRoot, $assetBase, $adminFlash, $directoryCategories, $defaultUpdates, $updateTypes, $founders); ?>
 
 <?php break; default: ?>
     <?php renderPageBanner(

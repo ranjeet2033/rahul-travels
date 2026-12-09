@@ -73,24 +73,44 @@ $founders = [
         'name' => 'Mr. Mohammad Akram Siah',
         'firm' => 'M/s Meena Travels Pvt. Ltd.',
         'role' => 'Founding Chairman',
+        'about_company' => 'Founding travel & tour enterprise of the Tourist Trade Interest Guild (TTIG), representing Jammu & Kashmir’s organised travel trade since 2013.',
+        'rental_year' => '2026–27',
+        'rental_status' => 'Secretariat Ledger',
+        'rental_paid' => '',
+        'rental_outstanding' => '',
     ],
     [
         'num' => '02',
         'name' => 'Mr. Nazir Ahmad Gosani',
         'firm' => 'M/s Johansen Travel Agency',
         'role' => 'Past Chairman',
+        'about_company' => 'Founding Jammu & Kashmir travel agency and Past Chairman member supporting ethical inbound operations and guild governance since 2013.',
+        'rental_year' => '2026–27',
+        'rental_status' => 'Secretariat Ledger',
+        'rental_paid' => '',
+        'rental_outstanding' => '',
     ],
     [
         'num' => '03',
         'name' => 'Mr. Mohammad Sidq Kolu',
         'firm' => 'M/s Viva Destinations Pvt. Ltd.',
         'role' => 'Founding Member',
+        'about_company' => 'Founding member tour operator and destination management firm contributing to Kashmir tourism promotion and collective trade standards.',
+        'rental_year' => '2026–27',
+        'rental_status' => 'Secretariat Ledger',
+        'rental_paid' => '',
+        'rental_outstanding' => '',
     ],
     [
         'num' => '04',
         'name' => 'Mr. Ghulam Nabi Reshi',
         'firm' => 'M/s Travel Wizard India',
         'role' => 'Founding Member',
+        'about_company' => 'Founding travel trade member firm collaborating on regional hospitality, itinerary curation, and tourism industry representation in J&K.',
+        'rental_year' => '2026–27',
+        'rental_status' => 'Secretariat Ledger',
+        'rental_paid' => '',
+        'rental_outstanding' => '',
     ],
 ];
 
@@ -243,7 +263,7 @@ $eligibility = [
     ['title' => 'Jammu & Kashmir Base', 'detail' => 'Travel Agents, Tour Operators, or Tourism Service Providers must be based in Jammu & Kashmir.'],
     ['title' => '2+ Years Operations', 'detail' => 'Should have completed at least two years of continuous operations in the travel business.'],
     ['title' => '150 sq. ft. Dedicated Office', 'detail' => 'Must maintain a dedicated travel office of minimum 150 sq. ft. (shared offices with other businesses do not qualify).'],
-    ['title' => '04+ Dedicated Staff', 'detail' => 'Must employ a minimum of 04 full-time staff members dedicated solely to the travel business.'],
+    ['title' => '01+ Dedicated Member', 'detail' => 'Minimum 1 member only — must employ at least 01 full-time member dedicated solely to the travel business.'],
 ];
 
 $documents = [
@@ -252,7 +272,7 @@ $documents = [
     'Copy of Company Registration Certificate / MOA / Partnership Deed (where applicable).',
     'Copy of GST Registration Certificate (Mandatory) and proof of business vintage (e.g., GST, bank account copy, or utility bill).',
     'Two passport-size photographs for each of the two Authorised Representatives (with DOB, anniversary, blood group, and contact details).',
-    'Latest certificates of Department of Tourism approval or allied association memberships (TASK, TAAK, JKTA, TAAI, TAFI, IATA, IATO, ADTOI), if applicable.',
+    'Latest certificates of Department of Tourism approval or allied association memberships (TASK, TAAK, JKTA, TAAJ, KHAROA, KHBOA, KTC, MEGA, KHF, KCCI), if applicable.',
 ];
 
 $declarationClauses = [
@@ -265,7 +285,7 @@ $declarationClauses = [
 
 $officeScrutinySteps = [
     'Application Scrutiny' => 'Initial verification of form completeness, eligibility criteria, and mandatory proofs by Scrutiny Members.',
-    'Office Inspection' => 'Physical verification of dedicated 150+ sq. ft. office space and minimum 4 full-time travel staff.',
+    'Office Inspection' => 'Physical verification of dedicated 150+ sq. ft. office space and minimum 1 dedicated travel member.',
     'Committee Ratification' => 'Formal review and ratification at the Managing Committee meeting under the constitutional quorum.',
     'Allotment & Certificate' => 'Membership number allotment by the General Secretary and official TTIG Certificate issuance.',
 ];
