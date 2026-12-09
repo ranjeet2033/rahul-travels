@@ -88,7 +88,7 @@ function renderUpdateCard(array $item, string $siteRoot, bool $hidden = false, b
     ?>
     <article class="card update-card update-card--<?= h(strtolower($type)) ?><?= $isSlide ? ' slider-card' : '' ?>"<?= $isSlide ? '' : ' data-reveal' ?> data-update-card data-type="<?= h($type) ?>" data-search="<?= h($searchBlob) ?>"<?= $hidden ? ' hidden' : '' ?>>
         <a class="update-thumb" href="<?= h($postUrl) ?>" tabindex="-1" aria-hidden="true">
-            <img src="<?= h($thumbUrl) ?>" alt="" loading="lazy">
+            <img src="<?= h($thumbUrl) ?>" alt=""<?= $isSlide ? '' : ' loading="lazy"' ?>>
             <?php if ($photosCount > 1): ?>
                 <span class="photo-count-badge"><?= $photosCount ?> photos</span>
             <?php endif; ?>
@@ -225,8 +225,8 @@ if ($page === 'admin') {
     <title><?= h(($pageTitles[$page] ?? 'Page unavailable').' | '.$siteMeta['name']) ?></title>
     <meta name="description" content="Tourist Trade Interest Guild (TTIG) represents travel agents, tour operators, hotels, houseboats, and tourism stakeholders across Jammu &amp; Kashmir since 2013.">
     <link rel="icon" href="<?= h($assetBase) ?>ttig-logo.jpg" type="image/jpeg">
-    <link rel="stylesheet" href="<?= h($assetBase) ?>ttig.css">
-    <script src="<?= h($assetBase) ?>ttig.js" defer></script>
+    <link rel="stylesheet" href="<?= h($assetBase) ?>ttig.css?v=<?= (int) @filemtime(__DIR__.'/assets/ttig.css') ?>">
+    <script src="<?= h($assetBase) ?>ttig.js?v=<?= (int) @filemtime(__DIR__.'/assets/ttig.js') ?>" defer></script>
 </head>
 <body<?= $page === 'admin' ? ' class="is-admin"' : '' ?>>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -457,9 +457,10 @@ if ($page === 'admin') {
             <?php endif; ?>
 
             <div class="slider-toolbar">
+                <?php $updatePlurals = ['Notice' => 'Notices', 'Post' => 'Posts', 'News' => 'News', 'Event' => 'Events']; ?>
                 <div class="status-filter-pills updates-pills" role="navigation" aria-label="Filter updates by type">
                     <?php foreach (array_merge(['All'], $updateTypes) as $uType): ?>
-                        <a class="<?= $uType === 'All' ? 'is-active' : '' ?>" href="<?= h(pageUrl($siteRoot, 'updates').($uType !== 'All' ? '&type='.rawurlencode($uType) : '')) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All Updates' : $uType.'s') ?></a>
+                        <a class="<?= $uType === 'All' ? 'is-active' : '' ?>" href="<?= h(pageUrl($siteRoot, 'updates').($uType !== 'All' ? '&type='.rawurlencode($uType) : '')) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All Updates' : ($updatePlurals[$uType] ?? $uType)) ?></a>
                     <?php endforeach; ?>
                 </div>
                 <?php if ($homeUpdates): ?>
@@ -1113,14 +1114,15 @@ if ($page === 'admin') {
                 <button class="button dark-btn" type="submit">Search Updates</button>
             </form>
             <div class="directory-toolbar-bottom">
-                <div class="status-filter-pills" role="navigation" aria-label="Filter updates by type">
+                <?php $updatePlurals = ['Notice' => 'Notices', 'Post' => 'Posts', 'News' => 'News', 'Event' => 'Events']; ?>
+                <div class="status-filter-pills updates-pills" role="navigation" aria-label="Filter updates by type">
                     <?php foreach (array_merge(['All'], $updateTypes) as $uType): ?>
                         <?php
                         $typeHref = pageUrl($siteRoot, 'updates')
                             .($uType !== 'All' ? '&type='.rawurlencode($uType) : '')
                             .($updQuery !== '' ? '&q='.rawurlencode($updQuery) : '');
                         ?>
-                        <a class="<?= $updType === $uType ? 'is-active' : '' ?>" href="<?= h($typeHref) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All' : $uType.'s') ?></a>
+                        <a class="<?= $updType === $uType ? 'is-active' : '' ?>" href="<?= h($typeHref) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All' : ($updatePlurals[$uType] ?? $uType)) ?></a>
                     <?php endforeach; ?>
                 </div>
                 <p class="directory-count" data-updates-count aria-live="polite">

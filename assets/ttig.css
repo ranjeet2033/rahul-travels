@@ -1504,13 +1504,16 @@ body.is-admin {
 .empty-state[hidden] { display: none; }
 
 /* Membership Directory */
-.directory-controls { display: grid; gap: 1rem; }
+.directory-controls { display: grid; gap: 1rem; min-width: 0; }
+.directory-controls > * { min-width: 0; max-width: 100%; }
+.directory-search-form .button { white-space: nowrap; flex-shrink: 0; }
 .directory-toolbar-bottom {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: .75rem 1.25rem;
+    min-width: 0;
 }
 .directory-count {
     margin: 0;
@@ -2221,15 +2224,21 @@ body.is-admin {
     .directory-pills, .updates-pills {
         flex-wrap: nowrap;
         overflow-x: auto;
+        width: 100%;
         max-width: 100%;
-        padding-bottom: .3rem;
+        padding-bottom: .15rem;
+        scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
     }
+    .directory-pills::-webkit-scrollbar,
+    .updates-pills::-webkit-scrollbar { display: none; }
     .directory-pills a, .updates-pills a {
         flex: 0 0 auto;
         white-space: nowrap;
     }
-    .directory-toolbar-bottom { align-items: flex-start; gap: .6rem; }
+    .slider-toolbar { max-width: 100%; }
+    .slider-toolbar > * { min-width: 0; max-width: 100%; }
+    .directory-toolbar-bottom { align-items: flex-start; gap: .6rem; flex-direction: column; }
     .directory-controls { padding: 1rem; }
     .member-meta-list { padding: .75rem .8rem; }
     .member-meta-list > div { grid-template-columns: 1fr; gap: .12rem; }
