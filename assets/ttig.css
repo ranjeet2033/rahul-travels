@@ -690,7 +690,8 @@ h3 { font-size: 1.08rem; font-weight: 700; line-height: 1.35; color: var(--fores
     position: relative;
     flex: 0 0 auto;
     width: 100%;
-    height: 310px;
+    height: auto;
+    aspect-ratio: 4 / 4.8;
     border-radius: 0;
     border: 0;
     border-bottom: 1px solid var(--border);
@@ -701,13 +702,14 @@ h3 { font-size: 1.08rem; font-weight: 700; line-height: 1.35; color: var(--fores
 }
 .leader-photo-box.leader-photo-lg {
     width: 100%;
-    height: 360px;
+    height: auto;
+    aspect-ratio: 4 / 4.8;
 }
 .leader-photo-box img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 6%;
+    object-position: center 14%;
     transition: transform .32s ease;
 }
 .leader-photo-card:hover .leader-photo-box img,
@@ -1698,7 +1700,8 @@ a.alpha-pill:hover {
     position: relative;
     display: block;
     width: 100%;
-    height: 340px;
+    height: auto;
+    aspect-ratio: 4 / 4.8;
     background: linear-gradient(155deg, #f5f2e8, #ebe5d3);
     border-bottom: 1px solid var(--border);
     overflow: hidden;
@@ -1713,7 +1716,7 @@ a.alpha-pill:hover {
 }
 .member-thumb-stage .member-avatar-box img {
     object-fit: cover;
-    object-position: center 6%;
+    object-position: center 14%;
     transition: transform .35s ease;
 }
 .member-thumb-card:hover .member-thumb-stage .member-avatar-box img {
@@ -1866,7 +1869,7 @@ a.alpha-pill:hover {
     box-shadow: var(--shadow-sm);
 }
 .member-avatar-box.member-avatar-lg img {
-    object-position: center 6%;
+    object-position: center 14%;
 }
 .member-full-details {
     display: grid;
@@ -2729,13 +2732,13 @@ a.alpha-pill:hover {
     }
     .alpha-filter-bar::-webkit-scrollbar { display: none; }
     .member-thumb-card { padding: 0; }
-    .member-thumb-stage { height: 350px; }
+    .member-thumb-stage { height: auto; aspect-ratio: 4 / 4.6; }
     .member-thumb-content { padding: 1rem 1.05rem 1.1rem; }
     .member-role-note { white-space: normal; }
     .member-profile-nav { flex-direction: column; align-items: stretch; }
     .member-profile-nav .button { width: 100%; justify-content: center; }
-    .leader-photo-box { width: 100%; height: 340px; }
-    .leader-photo-box.leader-photo-lg { width: 100%; height: 350px; }
+    .leader-photo-box,
+    .leader-photo-box.leader-photo-lg { width: 100%; height: auto; aspect-ratio: 4 / 4.6; }
     .slider-card { flex: 0 0 86%; min-width: 268px; }
     .slider-controls { display: none; }
     .news-marquee { padding: .4rem .5rem; gap: .5rem; }
