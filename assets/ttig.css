@@ -1760,6 +1760,19 @@ a.alpha-pill:hover {
     box-shadow: 0 4px 12px rgba(9, 25, 18, 0.15);
     font-size: 1.05rem;
 }
+.member-stage-logo .member-logo-box.has-logo-img {
+    width: auto;
+    min-width: 76px;
+    max-width: 185px;
+    height: 58px;
+    padding: 5px 10px;
+}
+.member-stage-logo .member-logo-box.has-logo-img img {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    padding: 0;
+}
 .member-alpha-tag {
     flex: 0 0 auto;
     width: 28px;
@@ -1845,25 +1858,39 @@ a.alpha-pill:hover {
     border-top-color: var(--brass);
 }
 .member-full-head {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "logo photo"
+        "info photo";
+    gap: 1.05rem 2rem;
+    align-items: start;
 }
-.member-full-visuals {
-    display: flex;
-    align-items: center;
-    gap: .85rem;
-}
-.member-logo-box.member-logo-lg {
-    width: 112px;
-    height: 112px;
+.member-full-head .member-logo-box.member-logo-lg {
+    grid-area: logo;
+    width: 168px;
+    height: 132px;
     border-radius: 12px;
-    font-size: 1.55rem;
+    font-size: 1.75rem;
 }
-.member-avatar-box.member-avatar-lg {
-    width: 180px;
-    height: 220px;
+.member-full-head .member-logo-box.member-logo-lg.has-logo-img {
+    width: min(380px, 100%);
+    height: 155px;
+    padding: 12px 18px;
+}
+.member-full-head .member-logo-box.member-logo-lg.has-logo-img img {
+    padding: 0;
+    object-fit: contain;
+    object-position: left center;
+}
+.member-full-head .member-head-main {
+    grid-area: info;
+}
+.member-full-head .member-avatar-box.member-avatar-lg {
+    grid-area: photo;
+    justify-self: end;
+    width: 210px;
+    height: 255px;
     border-radius: 12px;
     border: 2.5px solid var(--accent);
     box-shadow: var(--shadow-sm);
@@ -2744,8 +2771,27 @@ a.alpha-pill:hover {
     .news-marquee { padding: .4rem .5rem; gap: .5rem; }
     .marquee-badge { font-size: .66rem; padding: .26rem .5rem; }
     .member-profile-head { flex-wrap: wrap; }
-    .member-logo-box.member-logo-lg { width: 88px; height: 88px; }
-    .member-avatar-box.member-avatar-lg { width: 145px; height: 175px; }
+    .member-full-head {
+        grid-template-columns: minmax(0, 1fr) 132px;
+        grid-template-areas:
+            "logo photo"
+            "info info";
+        gap: .95rem;
+        align-items: center;
+    }
+    .member-full-head .member-logo-box.member-logo-lg,
+    .member-full-head .member-logo-box.member-logo-lg.has-logo-img {
+        width: 100%;
+        height: 126px;
+        padding: 8px 12px;
+    }
+    .member-full-head .member-logo-box.member-logo-lg.has-logo-img img {
+        object-position: center;
+    }
+    .member-full-head .member-avatar-box.member-avatar-lg {
+        width: 132px;
+        height: 158px;
+    }
     .directory-pills, .updates-pills {
         flex-wrap: nowrap;
         overflow-x: auto;

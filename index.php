@@ -48,7 +48,10 @@ function ttigPublicMediaUrl(string $siteRoot, string $path): string
     if (preg_match('#^(https?://|/)#i', $path)) {
         return $path;
     }
-    return $siteRoot.ltrim($path, '/');
+    $rel = ltrim($path, '/');
+    $full = __DIR__.'/'.$rel;
+    $ver = is_file($full) ? '?v='.(int) @filemtime($full) : '';
+    return $siteRoot.$rel.$ver;
 }
 
 function ttigFirmInitials(string $firm): string
@@ -89,7 +92,7 @@ function renderMemberLogoBox(array $entry, string $siteRoot, bool $large = false
 {
     $logoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['logo'] ?? ''));
     $firm = (string) ($entry['firm_name'] ?? '');
-    $cls = 'member-logo-box'.($large ? ' member-logo-lg' : '');
+    $cls = 'member-logo-box'.($large ? ' member-logo-lg' : '').($logoSrc !== '' ? ' has-logo-img' : '');
     echo '<div class="'.h($cls).'" title="Company Logo">';
     if ($logoSrc !== '') {
         echo '<img src="'.h($logoSrc).'" alt="'.h($firm).' Company Logo" loading="lazy">';
@@ -250,21 +253,22 @@ $adminFlash = ['type' => '', 'text' => ''];
 $applyResult = null;
 if ($page === 'admin') {
     $adminFlash = ttigHandleAdminEarlyActions($siteRoot, $defaultUpdates, $leadership);
-} elseif ($page === 'apply' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $applyResult = ttigProcessApplicationSubmit();
-    if (!empty($applyResult['ok']) && !empty($applyResult['application']['ref_id'])) {
-        ttigEnsureSession();
-        $_SESSION['ttig_submitted_ref'] = $applyResult['application']['ref_id'];
-        header('Location: '.$siteRoot.'?page=apply&submitted='.rawurlencode((string) $applyResult['application']['ref_id']));
-        exit;
-    }
-} elseif ($page === 'apply' && isset($_GET['submitted']) && is_string($_GET['submitted'])) {
+} elseif ($page === 'apply') {
     ttigEnsureSession();
-    $subRef = trim($_GET['submitted']);
-    if ($subRef !== '' && ($_SESSION['ttig_submitted_ref'] ?? '') === $subRef) {
-        $submittedApp = ttigFindApplication($subRef);
-        if ($submittedApp) {
-            $applyResult = ['ok' => true, 'application' => $submittedApp];
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $applyResult = ttigProcessApplicationSubmit();
+        if (!empty($applyResult['ok']) && !empty($applyResult['application']['ref_id'])) {
+            $_SESSION['ttig_submitted_ref'] = $applyResult['application']['ref_id'];
+            header('Location: '.$siteRoot.'?page=apply&submitted='.rawurlencode((string) $applyResult['application']['ref_id']));
+            exit;
+        }
+    } elseif (isset($_GET['submitted']) && is_string($_GET['submitted'])) {
+        $subRef = trim($_GET['submitted']);
+        if ($subRef !== '' && ($_SESSION['ttig_submitted_ref'] ?? '') === $subRef) {
+            $submittedApp = ttigFindApplication($subRef);
+            if ($submittedApp) {
+                $applyResult = ['ok' => true, 'application' => $submittedApp];
+            }
         }
     }
 }
@@ -875,7 +879,7 @@ if ($page === 'admin') {
                 </li>
                 <li>
                     <span class="num-badge">04</span>
-                    <span><strong>Submit &amp; Confirm Fee:</strong> Attach all mandatory copies and contact the TTIG Registered Head Office on Boulevard Road, Srinagar to confirm the current entrance fee and submit your file.</span>
+                    <span><strong>Submit &amp; Remit Fee:</strong> Attach all mandatory copies and contact the TTIG Registered Head Office on Boulevard Road, Srinagar to submit your file and remit the ₹10,000 Registration Fee &amp; ₹5,000 Yearly Rental.</span>
                 </li>
             </ol>
         </section>
@@ -915,18 +919,18 @@ if ($page === 'admin') {
                     <h3>Constitutional Fee Structure</h3>
                     <div class="fee-grid">
                         <div class="fee-box">
-                            <small>Annual Subscription</small>
+                            <small>Registration Fee (One-Time)</small>
+                            <strong>₹10,000</strong>
+                            <span>Non-refundable upon admission</span>
+                        </div>
+                        <div class="fee-box">
+                            <small>Yearly Rental (Annual)</small>
                             <strong>₹5,000 / year</strong>
                             <span>Validity: April to March (renewable after March)</span>
                         </div>
-                        <div class="fee-box">
-                            <small>Entrance Fee (One-Time)</small>
-                            <strong>₹10,000 – ₹15,000</strong>
-                            <span>Non-refundable upon admission</span>
-                        </div>
                     </div>
                     <p class="notice spaced-top-sm">
-                        The printed application PDF lists a one-time fee of <strong>₹10,000</strong>, while the guild overview lists a non-refundable entrance fee of <strong>₹15,000</strong>. Please <a href="<?= h(pageUrl($siteRoot, 'contact')) ?>">confirm the applicable entrance fee with the TTIG office</a> before remitting payment.
+                        Membership carries a one-time Registration Fee of <strong>₹10,000</strong> and an annual Yearly Rental of <strong>₹5,000</strong> (April to March term). Please <a href="<?= h(pageUrl($siteRoot, 'contact')) ?>">contact the TTIG office</a> for Secretariat remittance details prior to payment.
                     </p>
                 </article>
             </div>
@@ -1110,7 +1114,7 @@ if ($page === 'admin') {
                                 <div class="member-badges">
                                     <span class="member-cat-pill"><?= h($entry['category']) ?></span>
                                     <?php if ($entry['dot_approved'] === 'Yes'): ?>
-                                        <span class="member-dot-pill">DoT Approved</span>
+                                        <span class="member-dot-pill">JK Tourism Approved</span>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -1196,10 +1200,8 @@ if ($page === 'admin') {
         <div class="wrap section">
             <article class="card member-full-card<?= str_contains(strtolower((string) ($memberEntry['badge'] ?? '')), 'founding') ? ' is-founding' : '' ?>" data-reveal>
                 <div class="member-full-head">
-                    <div class="member-full-visuals">
-                        <?php renderMemberLogoBox($memberEntry, $siteRoot, true); ?>
-                        <?php renderMemberPhotoBox($memberEntry, $siteRoot, true); ?>
-                    </div>
+                    <?php renderMemberLogoBox($memberEntry, $siteRoot, true); ?>
+                    <?php renderMemberPhotoBox($memberEntry, $siteRoot, true); ?>
                     <div class="member-head-main">
                         <div class="member-badges">
                             <span class="member-cat-pill"><?= h((string) $memberEntry['category']) ?></span>
@@ -1207,7 +1209,7 @@ if ($page === 'admin') {
                                 <span class="member-role-pill"><?= h((string) $memberEntry['badge']) ?></span>
                             <?php endif; ?>
                             <?php if ($memberEntry['dot_approved'] === 'Yes'): ?>
-                                <span class="member-dot-pill">DoT Approved</span>
+                                <span class="member-dot-pill">JK Tourism Approved</span>
                             <?php endif; ?>
                         </div>
                         <h2><?= h((string) $memberEntry['firm_name']) ?></h2>
@@ -1790,7 +1792,7 @@ if ($page === 'admin') {
 
                     <div class="field-row">
                         <div class="pdf-field">
-                            <label for="dot_approved"><span class="field-num">16.</span> Department of Tourism Approved?</label>
+                            <label for="dot_approved"><span class="field-num">16.</span> JK Tourism Approved?</label>
                             <select id="dot_approved" name="dot_approved">
                                 <option value="No"<?= (($_POST['dot_approved'] ?? '') === 'No') ? ' selected' : '' ?>>No</option>
                                 <option value="Yes"<?= (($_POST['dot_approved'] ?? '') === 'Yes') ? ' selected' : '' ?>>Yes</option>
@@ -1798,7 +1800,7 @@ if ($page === 'admin') {
                         </div>
                         <div class="pdf-field">
                             <label for="dot_reg_no">If Yes, Registration No.</label>
-                            <input id="dot_reg_no" type="text" name="dot_reg_no" value="<?= $old('dot_reg_no') ?>" placeholder="Dept. of Tourism Reg. No.">
+                            <input id="dot_reg_no" type="text" name="dot_reg_no" value="<?= $old('dot_reg_no') ?>" placeholder="JK Tourism Reg. No.">
                         </div>
                     </div>
 

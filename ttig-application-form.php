@@ -275,7 +275,7 @@ function renderOfficialApplicationSheet(array $app, string $assetBase, bool $all
             <div class="pdf-row"><span class="pdf-num">13.</span><div><strong>In Business Since When:</strong> <?= h((string) ($app['in_business_since'] ?? '')) ?></div></div>
             <div class="pdf-row"><span class="pdf-num">14.</span><div><strong>GST Registration No.:</strong> <?= h((string) ($app['gst_no'] ?? '')) ?></div></div>
             <div class="pdf-row"><span class="pdf-num">15.</span><div><strong>Member of Other Association(s):</strong> <?= h($assocList ? implode(', ', $assocList) : 'None declared') ?></div></div>
-            <div class="pdf-row"><span class="pdf-num">16.</span><div><strong>Dept. of Tourism Approved:</strong> <?= h((string) (($app['dot_approved'] ?? '') ?: 'No')) ?><?= !empty($app['dot_reg_no']) ? ' · Reg. No: '.h((string) $app['dot_reg_no']) : '' ?></div></div>
+            <div class="pdf-row"><span class="pdf-num">16.</span><div><strong>JK Tourism Approved:</strong> <?= h((string) (($app['dot_approved'] ?? '') ?: 'No')) ?><?= !empty($app['dot_reg_no']) ? ' · Reg. No: '.h((string) $app['dot_reg_no']) : '' ?></div></div>
             <div class="pdf-row"><span class="pdf-num">17.</span><div><strong>Contribution to Growth of TTIG:</strong> <?= nl2br(h((string) (($app['contribution'] ?? '') ?: '—'))) ?></div></div>
             <div class="pdf-row"><span class="pdf-num">18.</span><div><strong>Total Full-Time Dedicated Travel Staff:</strong> <?= h((string) ($app['full_time_staff'] ?? '')) ?></div></div>
             <?php if (!empty($app['about_company'])): ?>

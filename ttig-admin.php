@@ -1263,7 +1263,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                                 <input type="text" name="website" value="<?= h((string) ($editMember['website'] ?? '')) ?>" placeholder="www.firm.com">
                             </label>
                             <label>
-                                <span>DoT Approved?</span>
+                                <span>JK Tourism Approved?</span>
                                 <select name="dot_approved">
                                     <option value="No"<?= (($editMember['dot_approved'] ?? 'No') === 'No') ? ' selected' : '' ?>>No</option>
                                     <option value="Yes"<?= (($editMember['dot_approved'] ?? 'No') === 'Yes') ? ' selected' : '' ?>>Yes</option>
@@ -1277,7 +1277,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                         </label>
 
                         <div class="admin-rental-fieldset">
-                            <p class="eyebrow" style="margin-bottom:.35rem;">Yearly Rentals (Annual Subscription ₹5,000/yr)</p>
+                            <p class="eyebrow" style="margin-bottom:.35rem;">Yearly Rentals (₹5,000 / year)</p>
                             <div class="field-row">
                                 <label>
                                     <span>Subscription Year</span>
