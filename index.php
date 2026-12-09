@@ -1103,35 +1103,38 @@ if ($page === 'admin') {
                     $profileUrl = $siteRoot.'?page=member&id='.rawurlencode((string) ($entry['profile_id'] ?? ''));
                     ?>
                     <article class="card member-thumb-card<?= $isFounding ? ' is-founding' : '' ?>" data-reveal data-directory-card data-category="<?= h($entry['category']) ?>" data-alpha="<?= h($alpha) ?>" data-search="<?= h($searchBlob) ?>"<?= $matchesServerFilter ? '' : ' hidden' ?>>
-                        <div class="member-thumb-top">
-                            <span class="member-alpha-tag" title="Alphabetical Index <?= h($alpha) ?>"><?= h($alpha) ?></span>
-                            <div class="member-badges">
-                                <span class="member-cat-pill"><?= h($entry['category']) ?></span>
-                                <?php if ($entry['dot_approved'] === 'Yes'): ?>
-                                    <span class="member-dot-pill">DoT Approved</span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-
-                        <div class="member-thumb-media">
-                            <?php renderMemberLogoBox($entry, $siteRoot); ?>
+                        <a class="member-thumb-stage" href="<?= h($profileUrl) ?>" aria-label="<?= h($entry['firm_name']) ?> — View Full Profile">
                             <?php renderMemberPhotoBox($entry, $siteRoot); ?>
-                        </div>
+                            <div class="member-stage-top">
+                                <span class="member-alpha-tag" title="Alphabetical Index <?= h($alpha) ?>"><?= h($alpha) ?></span>
+                                <div class="member-badges">
+                                    <span class="member-cat-pill"><?= h($entry['category']) ?></span>
+                                    <?php if ($entry['dot_approved'] === 'Yes'): ?>
+                                        <span class="member-dot-pill">DoT Approved</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <div class="member-stage-logo">
+                                <?php renderMemberLogoBox($entry, $siteRoot); ?>
+                            </div>
+                        </a>
 
-                        <div class="member-thumb-body">
-                            <h3><a href="<?= h($profileUrl) ?>"><?= h($entry['firm_name']) ?></a></h3>
-                            <?php if ($entry['representative'] !== '' || $entry['location'] !== ''): ?>
-                                <p class="member-thumb-rep">
-                                    <?= h($entry['representative'] !== '' ? $entry['representative'] : 'TTIG Member') ?>
-                                    <?= $entry['location'] !== '' ? ' · '.h($entry['location']) : '' ?>
-                                </p>
-                            <?php endif; ?>
-                            <p class="member-thumb-excerpt"><?= h($aboutSnippet) ?></p>
-                        </div>
+                        <div class="member-thumb-content">
+                            <div class="member-thumb-body">
+                                <h3><a href="<?= h($profileUrl) ?>"><?= h($entry['firm_name']) ?></a></h3>
+                                <?php if ($entry['representative'] !== '' || $entry['location'] !== ''): ?>
+                                    <p class="member-thumb-rep">
+                                        <?= h($entry['representative'] !== '' ? $entry['representative'] : 'TTIG Member') ?>
+                                        <?= $entry['location'] !== '' ? ' · '.h($entry['location']) : '' ?>
+                                    </p>
+                                <?php endif; ?>
+                                <p class="member-thumb-excerpt"><?= h($aboutSnippet) ?></p>
+                            </div>
 
-                        <div class="member-thumb-foot">
-                            <span class="member-role-note"><?= h($entry['badge']) ?></span>
-                            <a class="text-link member-profile-link" href="<?= h($profileUrl) ?>">Full Profile →</a>
+                            <div class="member-thumb-foot">
+                                <span class="member-role-note"><?= h($entry['badge']) ?></span>
+                                <a class="text-link member-profile-link" href="<?= h($profileUrl) ?>">Full Profile →</a>
+                            </div>
                         </div>
                     </article>
                 <?php endforeach; ?>

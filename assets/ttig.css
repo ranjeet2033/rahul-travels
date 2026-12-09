@@ -671,80 +671,89 @@ h3 { font-size: 1.08rem; font-weight: 700; line-height: 1.35; color: var(--fores
 .leader-phone:hover { text-decoration: underline; }
 .home-leadership-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.05rem;
     min-width: 0;
 }
 .home-leadership-grid > * { min-width: 0; }
-.leader-photo-card {
+.leader-photo-card,
+.person-card {
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1.15rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    border-top: 3px solid var(--forest);
 }
 .leader-photo-box {
     position: relative;
     flex: 0 0 auto;
-    width: 84px;
-    height: 84px;
-    border-radius: 999px;
-    border: 2.5px solid var(--accent);
-    background: var(--tint);
+    width: 100%;
+    height: 310px;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: #f5f2e9;
     overflow: hidden;
     display: grid;
     place-items: center;
 }
 .leader-photo-box.leader-photo-lg {
-    width: 96px;
-    height: 96px;
+    width: 100%;
+    height: 360px;
 }
 .leader-photo-box img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 18%;
+    object-position: center 6%;
+    transition: transform .32s ease;
+}
+.leader-photo-card:hover .leader-photo-box img,
+.person-card:hover .leader-photo-box img {
+    transform: scale(1.025);
 }
 .leader-photo-box.is-placeholder {
-    background: linear-gradient(145deg, #f3efe2, #e5dec9);
+    background: linear-gradient(155deg, #f5f2e8, #e8e2d0);
     color: var(--forest);
 }
 .leader-photo-box.is-placeholder svg {
-    width: 40px;
-    height: 40px;
-    fill: rgba(17, 48, 35, 0.36);
+    width: 64px;
+    height: 64px;
+    fill: rgba(17, 48, 35, 0.24);
 }
 .leader-initials-tag {
     position: absolute;
-    bottom: 4px;
+    bottom: 14px;
     left: 50%;
     transform: translateX(-50%);
     background: var(--forest);
     color: var(--accent);
-    font-size: .56rem;
+    font-size: .78rem;
     font-weight: 700;
     line-height: 1;
-    padding: .15rem .34rem;
+    padding: .3rem .65rem;
     border-radius: 999px;
-    border: 1px solid #fff;
+    border: 1.5px solid #fff;
+    box-shadow: 0 2px 8px rgba(9, 25, 18, 0.14);
 }
-.leader-photo-meta { min-width: 0; }
+.leader-photo-meta {
+    min-width: 0;
+    padding: .95rem 1.1rem 1.15rem;
+}
 .leader-photo-meta .eyebrow {
     font-size: .68rem;
-    margin-bottom: .22rem;
+    margin-bottom: .24rem;
     letter-spacing: .06em;
-    line-height: 1.3;
+    line-height: 1.32;
 }
 .leader-photo-meta h3 {
     font-family: Georgia, "Times New Roman", serif;
     font-weight: 400;
-    font-size: 1.02rem;
+    font-size: 1.06rem;
     line-height: 1.28;
     color: var(--forest-deep);
-}
-.person-card {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
 }
 .avatar-badge {
     flex: 0 0 auto;
@@ -1663,49 +1672,110 @@ a.alpha-pill:hover {
 .directory-summary-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.05rem;
+    gap: 1.2rem;
     min-width: 0;
 }
 .member-thumb-card {
     display: flex;
     flex-direction: column;
-    gap: .75rem;
+    gap: 0;
     min-width: 0;
     max-width: 100%;
     border-top: 3px solid var(--forest);
-    padding: 1.15rem;
+    padding: 0;
+    overflow: hidden;
     transition: transform .18s ease, box-shadow .18s ease;
 }
 .member-thumb-card.is-founding {
     border-top-color: var(--brass);
 }
 .member-thumb-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px rgba(17, 48, 35, 0.08);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(17, 48, 35, 0.1);
 }
 .member-thumb-card[hidden] { display: none; }
-.member-thumb-top {
+.member-thumb-stage {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 340px;
+    background: linear-gradient(155deg, #f5f2e8, #ebe5d3);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    text-decoration: none;
+}
+.member-thumb-stage .member-avatar-box {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: 0;
+    background: transparent;
+}
+.member-thumb-stage .member-avatar-box img {
+    object-fit: cover;
+    object-position: center 6%;
+    transition: transform .35s ease;
+}
+.member-thumb-card:hover .member-thumb-stage .member-avatar-box img {
+    transform: scale(1.03);
+}
+.member-thumb-stage .member-avatar-box.is-placeholder svg {
+    width: 68px;
+    height: 68px;
+    fill: rgba(17, 48, 35, 0.22);
+}
+.member-stage-top {
+    position: absolute;
+    top: .75rem;
+    left: .75rem;
+    right: .75rem;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: .55rem;
+    gap: .5rem;
+    pointer-events: none;
+}
+.member-stage-top .member-badges {
+    justify-content: flex-end;
+}
+.member-stage-top .member-cat-pill,
+.member-stage-top .member-dot-pill {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 2px 8px rgba(9, 25, 18, 0.1);
+}
+.member-stage-logo {
+    position: absolute;
+    bottom: .7rem;
+    left: .75rem;
+}
+.member-stage-logo .member-logo-box {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 4px 12px rgba(9, 25, 18, 0.15);
+    font-size: 1.05rem;
 }
 .member-alpha-tag {
     flex: 0 0 auto;
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
     background: var(--forest);
     color: var(--accent);
     display: grid;
     place-items: center;
-    font-size: .76rem;
+    font-size: .78rem;
     font-weight: 700;
+    box-shadow: 0 2px 8px rgba(9, 25, 18, 0.18);
 }
-.member-thumb-media {
+.member-thumb-content {
     display: flex;
-    align-items: center;
-    gap: .9rem;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: .8rem;
+    padding: 1.15rem 1.25rem 1.2rem;
 }
 .member-thumb-body {
     display: grid;
@@ -1783,13 +1853,20 @@ a.alpha-pill:hover {
     gap: .85rem;
 }
 .member-logo-box.member-logo-lg {
-    width: 104px;
-    height: 104px;
-    font-size: 1.5rem;
-}
-.member-avatar-box.member-avatar-lg {
     width: 112px;
     height: 112px;
+    border-radius: 12px;
+    font-size: 1.55rem;
+}
+.member-avatar-box.member-avatar-lg {
+    width: 180px;
+    height: 220px;
+    border-radius: 12px;
+    border: 2.5px solid var(--accent);
+    box-shadow: var(--shadow-sm);
+}
+.member-avatar-box.member-avatar-lg img {
+    object-position: center 6%;
 }
 .member-full-details {
     display: grid;
@@ -2651,21 +2728,21 @@ a.alpha-pill:hover {
         -webkit-overflow-scrolling: touch;
     }
     .alpha-filter-bar::-webkit-scrollbar { display: none; }
-    .member-thumb-card { padding: 1rem; }
+    .member-thumb-card { padding: 0; }
+    .member-thumb-stage { height: 350px; }
+    .member-thumb-content { padding: 1rem 1.05rem 1.1rem; }
     .member-role-note { white-space: normal; }
     .member-profile-nav { flex-direction: column; align-items: stretch; }
     .member-profile-nav .button { width: 100%; justify-content: center; }
-    .leader-photo-box { width: 72px; height: 72px; }
-    .leader-photo-box.leader-photo-lg { width: 78px; height: 78px; }
+    .leader-photo-box { width: 100%; height: 340px; }
+    .leader-photo-box.leader-photo-lg { width: 100%; height: 350px; }
     .slider-card { flex: 0 0 86%; min-width: 268px; }
     .slider-controls { display: none; }
     .news-marquee { padding: .4rem .5rem; gap: .5rem; }
     .marquee-badge { font-size: .66rem; padding: .26rem .5rem; }
     .member-profile-head { flex-wrap: wrap; }
-    .member-logo-box { width: 64px; height: 64px; }
-    .member-avatar-box { width: 72px; height: 72px; }
-    .member-logo-box.member-logo-lg { width: 82px; height: 82px; }
-    .member-avatar-box.member-avatar-lg { width: 92px; height: 92px; }
+    .member-logo-box.member-logo-lg { width: 88px; height: 88px; }
+    .member-avatar-box.member-avatar-lg { width: 145px; height: 175px; }
     .directory-pills, .updates-pills {
         flex-wrap: nowrap;
         overflow-x: auto;
