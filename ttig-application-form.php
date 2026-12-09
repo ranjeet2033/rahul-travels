@@ -35,6 +35,7 @@ function ttigProcessApplicationSubmit(): array
     $dotApproved = ttigPostStr('dot_approved');
     $dotRegNo = ttigPostStr('dot_reg_no');
     $contribution = ttigPostStr('contribution');
+    $aboutCompany = ttigPostStr('about_company');
     $fullTimeStaff = (int) ttigPostStr('full_time_staff');
 
     $rep1 = [
@@ -128,6 +129,7 @@ function ttigProcessApplicationSubmit(): array
         'doc_business_proof' => 'Business Vintage Proof',
         'doc_rep1_photo' => 'Representative 01 Photo',
         'doc_rep2_photo' => 'Representative 02 Photo',
+        'doc_company_logo' => 'Company Logo',
     ];
     $uploadedDocs = [];
     foreach ($docSlots as $inputKey => $label) {
@@ -167,6 +169,7 @@ function ttigProcessApplicationSubmit(): array
         'dot_approved' => $dotApproved,
         'dot_reg_no' => $dotRegNo,
         'contribution' => $contribution,
+        'about_company' => $aboutCompany,
         'full_time_staff' => $fullTimeStaff,
         'declaration' => [
             'accepted' => true,
@@ -268,6 +271,9 @@ function renderOfficialApplicationSheet(array $app, string $assetBase, bool $all
             <div class="pdf-row"><span class="pdf-num">16.</span><div><strong>Dept. of Tourism Approved:</strong> <?= h((string) (($app['dot_approved'] ?? '') ?: 'No')) ?><?= !empty($app['dot_reg_no']) ? ' · Reg. No: '.h((string) $app['dot_reg_no']) : '' ?></div></div>
             <div class="pdf-row"><span class="pdf-num">17.</span><div><strong>Contribution to Growth of TTIG:</strong> <?= nl2br(h((string) (($app['contribution'] ?? '') ?: '—'))) ?></div></div>
             <div class="pdf-row"><span class="pdf-num">18.</span><div><strong>Total Full-Time Dedicated Travel Staff:</strong> <?= h((string) ($app['full_time_staff'] ?? '')) ?></div></div>
+            <?php if (!empty($app['about_company'])): ?>
+                <div class="pdf-row"><span class="pdf-num">·</span><div><strong>About Company (Directory Profile):</strong> <?= nl2br(h((string) $app['about_company'])) ?></div></div>
+            <?php endif; ?>
         </div>
 
         <div class="pdf-subblock">

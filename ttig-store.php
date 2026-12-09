@@ -5,6 +5,7 @@ const TTIG_APP_FILE = __DIR__.'/data/applications.json';
 const TTIG_MEMBERS_FILE = __DIR__.'/data/members.json';
 const TTIG_UPDATES_FILE = __DIR__.'/data/updates.json';
 const TTIG_UPLOAD_DIR = __DIR__.'/data/uploads';
+const TTIG_PUBLIC_UPLOAD_DIR = __DIR__.'/uploads';
 const TTIG_ADMIN_CONFIG = __DIR__.'/data/admin-config.php';
 
 function ttigEnsureSession(): void
@@ -160,6 +161,92 @@ function ttigGetPublicUpdates(array $defaults = []): array
     return $items;
 }
 
+function ttigFindPublicUpdate(string $id, array $defaults = []): ?array
+{
+    foreach (ttigGetPublicUpdates($defaults) as $item) {
+        if (($item['id'] ?? '') === $id) {
+            return $item;
+        }
+    }
+    return null;
+}
+
+function ttigSavePublicImage(?array $file, string $folder, string $prefix): ?array
+{
+    if (!$file || !isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
+        return ['error' => 'Image upload failed for '.$prefix.'. Please try again.'];
+    }
+    if (($file['size'] ?? 0) > 5 * 1024 * 1024) {
+        return ['error' => $prefix.' exceeds the 5 MB image limit.'];
+    }
+    $allowedMime = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = (string) $finfo->file((string) $file['tmp_name']);
+    if (!isset($allowedMime[$mime])) {
+        return ['error' => $prefix.' must be a JPG, PNG, or WEBP image.'];
+    }
+    $safeFolder = in_array($folder, ['members', 'updates'], true) ? $folder : 'misc';
+    $safePrefix = preg_replace('/[^a-z0-9_]/', '', strtolower($prefix));
+    $targetDir = TTIG_PUBLIC_UPLOAD_DIR.'/'.$safeFolder;
+    if (!is_dir($targetDir)) {
+        mkdir($targetDir, 0755, true);
+    }
+    $storedName = $safePrefix.'_'.bin2hex(random_bytes(6)).'.'.$allowedMime[$mime];
+    $dest = $targetDir.'/'.$storedName;
+    if (!move_uploaded_file((string) $file['tmp_name'], $dest)) {
+        return ['error' => 'Could not store uploaded image for '.$prefix.'.'];
+    }
+    return ['path' => 'uploads/'.$safeFolder.'/'.$storedName];
+}
+
+function ttigSavePublicImageBatch(?array $files, string $folder, string $prefix): array
+{
+    $paths = [];
+    $errors = [];
+    if (!$files || !isset($files['name']) || !is_array($files['name'])) {
+        return ['paths' => $paths, 'errors' => $errors];
+    }
+    $count = count($files['name']);
+    for ($i = 0; $i < $count; $i++) {
+        if (($files['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        $single = [
+            'name' => $files['name'][$i] ?? '',
+            'type' => $files['type'][$i] ?? '',
+            'tmp_name' => $files['tmp_name'][$i] ?? '',
+            'error' => $files['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+            'size' => $files['size'][$i] ?? 0,
+        ];
+        $res = ttigSavePublicImage($single, $folder, $prefix.'_'.($i + 1));
+        if (is_array($res) && isset($res['error'])) {
+            $errors[] = $res['error'];
+        } elseif (is_array($res) && isset($res['path'])) {
+            $paths[] = $res['path'];
+        }
+    }
+    return ['paths' => $paths, 'errors' => $errors];
+}
+
+function ttigDeletePublicFile(?string $relPath): void
+{
+    $rel = ltrim(str_replace('\\', '/', (string) $relPath), '/');
+    if (!preg_match('#^uploads/(members|updates)/[a-z0-9_]+\.(jpg|png|webp)$#', $rel)) {
+        return;
+    }
+    $full = __DIR__.'/'.$rel;
+    if (is_file($full)) {
+        @unlink($full);
+    }
+}
+
 function ttigGenerateMemberId(array $existing): string
 {
     $max = 0;
@@ -196,7 +283,7 @@ function ttigNormalizeDirectoryCategory(string $raw): string
     return 'Other Tourism Services';
 }
 
-function ttigBuildPublicDirectory(array $founders): array
+function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): array
 {
     $entries = [];
     $seenFirms = [];
@@ -220,6 +307,9 @@ function ttigBuildPublicDirectory(array $founders): array
             'website' => trim((string) ($m['website'] ?? '')),
             'dot_approved' => trim((string) ($m['dot_approved'] ?? '')),
             'badge' => trim((string) ($m['badge'] ?? '')) ?: 'Guild Member',
+            'about_company' => trim((string) ($m['about_company'] ?? '')),
+            'logo' => trim((string) ($m['logo'] ?? '')),
+            'photo' => trim((string) ($m['photo'] ?? '')),
             'source' => 'directory',
         ];
     }
@@ -247,6 +337,17 @@ function ttigBuildPublicDirectory(array $founders): array
         } elseif (!empty($app['submitted_at']) && preg_match('/^(\d{4})/', (string) $app['submitted_at'], $ym)) {
             $ratifiedYear = $ym[1];
         }
+        $logoUrl = '';
+        $photoUrl = '';
+        $refId = (string) ($app['ref_id'] ?? '');
+        foreach ((array) ($app['documents'] ?? []) as $doc) {
+            $slot = (string) ($doc['slot'] ?? '');
+            if ($slot === 'doc_company_logo' && $refId !== '') {
+                $logoUrl = $siteRoot.'?page=media&ref='.rawurlencode($refId).'&slot=doc_company_logo';
+            } elseif ($slot === 'doc_rep1_photo' && $refId !== '') {
+                $photoUrl = $siteRoot.'?page=media&ref='.rawurlencode($refId).'&slot=doc_rep1_photo';
+            }
+        }
         $entries[] = [
             'firm_name' => $firm,
             'category' => ttigNormalizeDirectoryCategory((string) ($app['business_line'] ?? '')),
@@ -259,6 +360,9 @@ function ttigBuildPublicDirectory(array $founders): array
             'website' => trim((string) ($app['company_website'] ?? '')),
             'dot_approved' => trim((string) ($app['dot_approved'] ?? '')),
             'badge' => 'Allotted Member',
+            'about_company' => trim((string) (($app['about_company'] ?? '') ?: ($app['contribution'] ?? ''))),
+            'logo' => $logoUrl,
+            'photo' => $photoUrl,
             'source' => 'application',
         ];
     }
@@ -281,6 +385,9 @@ function ttigBuildPublicDirectory(array $founders): array
             'website' => '',
             'dot_approved' => '',
             'badge' => trim((string) ($founder['role'] ?? 'Founding Member')),
+            'about_company' => '',
+            'logo' => '',
+            'photo' => '',
             'source' => 'founder',
         ];
     }

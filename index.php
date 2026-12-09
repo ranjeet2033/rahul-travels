@@ -40,44 +40,84 @@ function renderPageBanner(string $eyebrow, string $title, string $lead, string $
     echo '</div></section>';
 }
 
-function renderUpdateCard(array $item, string $siteRoot, bool $hidden = false): void
+function ttigPublicMediaUrl(string $siteRoot, string $path): string
 {
+    if ($path === '') {
+        return '';
+    }
+    if (preg_match('#^(https?://|/)#i', $path)) {
+        return $path;
+    }
+    return $siteRoot.ltrim($path, '/');
+}
+
+function ttigFirmInitials(string $firm): string
+{
+    $cleaned = preg_replace('/\b(m\/s|pvt\.?|ltd\.?|llp|co\.?)\b/i', '', $firm);
+    $words = preg_split('/\s+/', trim((string) $cleaned)) ?: [];
+    $letters = '';
+    foreach ($words as $w) {
+        if ($w !== '' && preg_match('/[A-Za-z0-9]/', $w)) {
+            $letters .= strtoupper(substr($w, 0, 1));
+            if (strlen($letters) >= 2) {
+                break;
+            }
+        }
+    }
+    return $letters !== '' ? $letters : 'TT';
+}
+
+function renderUpdateCard(array $item, string $siteRoot, bool $hidden = false, bool $isSlide = false): void
+{
+    $id = (string) ($item['id'] ?? '');
     $type = ttigNormalizeUpdateType((string) ($item['type'] ?? 'Notice'));
     $typeClass = 'update-type-'.strtolower($type);
     $title = (string) ($item['title'] ?? '');
     $dateLabel = trim((string) ($item['date_label'] ?? ''));
     $venue = trim((string) ($item['venue'] ?? ''));
     $summary = trim((string) ($item['summary'] ?? ''));
-    $targetPage = trim((string) ($item['target_page'] ?? ''));
-    $targetLabel = trim((string) ($item['target_label'] ?? ''));
+    $thumbRaw = trim((string) ($item['thumbnail'] ?? ''));
+    if ($thumbRaw === '' && !empty($item['photos'][0])) {
+        $thumbRaw = trim((string) $item['photos'][0]);
+    }
+    $thumbUrl = $thumbRaw !== '' ? ttigPublicMediaUrl($siteRoot, $thumbRaw) : $siteRoot.'assets/ttig-conference.jpg';
+    $photosCount = count((array) ($item['photos'] ?? []));
+    $postUrl = $siteRoot.'?page=post&id='.rawurlencode($id);
     $searchBlob = strtolower(implode(' ', [$type, $title, $dateLabel, $venue, $summary]));
+    $excerpt = mb_strimwidth($summary, 0, $isSlide ? 135 : 175, '…');
     ?>
-    <article class="card update-card update-card--<?= h(strtolower($type)) ?>" data-reveal data-update-card data-type="<?= h($type) ?>" data-search="<?= h($searchBlob) ?>"<?= $hidden ? ' hidden' : '' ?>>
-        <div class="update-card-top">
-            <div class="member-badges">
-                <span class="update-type-pill <?= h($typeClass) ?>"><?= h($type) ?></span>
-                <?php if (!empty($item['pinned'])): ?>
-                    <span class="member-role-pill">Pinned</span>
+    <article class="card update-card update-card--<?= h(strtolower($type)) ?><?= $isSlide ? ' slider-card' : '' ?>"<?= $isSlide ? '' : ' data-reveal' ?> data-update-card data-type="<?= h($type) ?>" data-search="<?= h($searchBlob) ?>"<?= $hidden ? ' hidden' : '' ?>>
+        <a class="update-thumb" href="<?= h($postUrl) ?>" tabindex="-1" aria-hidden="true">
+            <img src="<?= h($thumbUrl) ?>" alt="" loading="lazy">
+            <?php if ($photosCount > 1): ?>
+                <span class="photo-count-badge"><?= $photosCount ?> photos</span>
+            <?php endif; ?>
+        </a>
+        <div class="update-card-body">
+            <div class="update-card-top">
+                <div class="member-badges">
+                    <span class="update-type-pill <?= h($typeClass) ?>"><?= h($type) ?></span>
+                    <?php if (!empty($item['pinned'])): ?>
+                        <span class="member-role-pill">Pinned</span>
+                    <?php endif; ?>
+                </div>
+                <?php if ($dateLabel !== ''): ?>
+                    <span class="update-date"><?= h($dateLabel) ?></span>
                 <?php endif; ?>
             </div>
-            <?php if ($dateLabel !== ''): ?>
-                <span class="update-date"><?= h($dateLabel) ?></span>
+            <h3><a href="<?= h($postUrl) ?>"><?= h($title) ?></a></h3>
+            <?php if ($excerpt !== ''): ?>
+                <p class="muted-copy update-excerpt"><?= h($excerpt) ?></p>
             <?php endif; ?>
-        </div>
-        <h3><?= h($title) ?></h3>
-        <?php if ($summary !== ''): ?>
-            <p class="muted-copy"><?= nl2br(h($summary)) ?></p>
-        <?php endif; ?>
-        <?php if ($venue !== '' || $targetPage !== ''): ?>
             <div class="update-card-foot">
                 <?php if ($venue !== ''): ?>
                     <span class="update-venue"><?= h($venue) ?></span>
+                <?php else: ?>
+                    <span></span>
                 <?php endif; ?>
-                <?php if ($targetPage !== ''): ?>
-                    <a class="text-link update-link" href="<?= h(pageUrl($siteRoot, $targetPage)) ?>"><?= h($targetLabel !== '' ? $targetLabel : 'View details') ?> →</a>
-                <?php endif; ?>
+                <a class="text-link update-link" href="<?= h($postUrl) ?>">Read more →</a>
             </div>
-        <?php endif; ?>
+        </div>
     </article>
     <?php
 }
@@ -85,6 +125,8 @@ function renderUpdateCard(array $item, string $siteRoot, bool $hidden = false): 
 $pageTitles = $nav + [
     'apply' => 'Membership Application Form',
     'admin' => 'Admin Panel',
+    'post' => 'News & Circular',
+    'media' => 'Media',
 ];
 $pageTitles['directory'] = 'Membership Directory';
 $pageTitles['updates'] = 'Notices, News & Events';
@@ -109,6 +151,48 @@ if ($page === 'missing') {
 $siteRoot = '/'.($base === '' ? '' : $base.'/');
 $assetBase = $siteRoot.'assets/';
 $application = $assetBase.'ttig-membership-application.pdf';
+
+if ($page === 'media') {
+    $ref = trim((string) ($_GET['ref'] ?? ''));
+    $slot = trim((string) ($_GET['slot'] ?? ''));
+    if (!in_array($slot, ['doc_company_logo', 'doc_rep1_photo'], true)) {
+        http_response_code(400);
+        exit('Invalid media slot.');
+    }
+    $app = $ref !== '' ? ttigFindApplication($ref) : null;
+    if (!$app || (($app['office_use']['status'] ?? '') !== 'Allotted')) {
+        http_response_code(404);
+        exit('Media unavailable.');
+    }
+    $stored = '';
+    foreach ((array) ($app['documents'] ?? []) as $doc) {
+        if (($doc['slot'] ?? '') === $slot) {
+            $stored = (string) ($doc['stored_path'] ?? '');
+            break;
+        }
+    }
+    $stored = str_replace('\\', '/', $stored);
+    if (!preg_match('#^TTIG-\d{4}-\d{4}/[a-z0-9_]+\.(jpg|png|webp)$#', $stored)) {
+        http_response_code(404);
+        exit('Image not found.');
+    }
+    $fullPath = TTIG_UPLOAD_DIR.'/'.$stored;
+    if (!is_file($fullPath)) {
+        http_response_code(404);
+        exit('File missing.');
+    }
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = (string) $finfo->file($fullPath);
+    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        http_response_code(403);
+        exit('Unsupported media.');
+    }
+    header('Content-Type: '.$mime);
+    header('Cache-Control: public, max-age=86400');
+    header('Content-Length: '.(string) filesize($fullPath));
+    readfile($fullPath);
+    exit;
+}
 
 $adminFlash = ['type' => '', 'text' => ''];
 $applyResult = null;
@@ -354,22 +438,52 @@ if ($page === 'admin') {
                 </div>
                 <a class="text-link" href="<?= h(pageUrl($siteRoot, 'updates')) ?>">View all notices &amp; events →</a>
             </div>
-            <div class="status-filter-pills updates-pills" role="navigation" aria-label="Filter updates by type">
-                <?php foreach (array_merge(['All'], $updateTypes) as $uType): ?>
-                    <a class="<?= $uType === 'All' ? 'is-active' : '' ?>" href="<?= h(pageUrl($siteRoot, 'updates').($uType !== 'All' ? '&type='.rawurlencode($uType) : '')) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All Updates' : $uType.'s') ?></a>
-                <?php endforeach; ?>
+
+            <?php if ($homeUpdates): ?>
+                <div class="news-marquee" data-marquee aria-label="Latest news and notices ticker">
+                    <span class="marquee-badge">Latest Updates</span>
+                    <div class="marquee-viewport">
+                        <div class="marquee-track">
+                            <?php foreach (array_merge($homeUpdates, $homeUpdates) as $mqItem): ?>
+                                <a class="marquee-item" href="<?= h($siteRoot) ?>?page=post&amp;id=<?= h(rawurlencode((string) ($mqItem['id'] ?? ''))) ?>">
+                                    <span class="marquee-type"><?= h(ttigNormalizeUpdateType((string) ($mqItem['type'] ?? 'Notice'))) ?></span>
+                                    <span><?= h((string) ($mqItem['title'] ?? '')) ?></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <button class="marquee-toggle" type="button" data-marquee-toggle aria-pressed="false" aria-label="Pause news ticker">Pause</button>
+                </div>
+            <?php endif; ?>
+
+            <div class="slider-toolbar">
+                <div class="status-filter-pills updates-pills" role="navigation" aria-label="Filter updates by type">
+                    <?php foreach (array_merge(['All'], $updateTypes) as $uType): ?>
+                        <a class="<?= $uType === 'All' ? 'is-active' : '' ?>" href="<?= h(pageUrl($siteRoot, 'updates').($uType !== 'All' ? '&type='.rawurlencode($uType) : '')) ?>" data-update-type="<?= h($uType) ?>"><?= h($uType === 'All' ? 'All Updates' : $uType.'s') ?></a>
+                    <?php endforeach; ?>
+                </div>
+                <?php if ($homeUpdates): ?>
+                    <div class="slider-controls" aria-label="Slider controls">
+                        <button class="slider-btn" type="button" data-slider-prev aria-label="Previous posts">‹</button>
+                        <button class="slider-btn" type="button" data-slider-next aria-label="Next posts">›</button>
+                    </div>
+                <?php endif; ?>
             </div>
+
             <?php if (!$homeUpdates): ?>
                 <div class="card spaced-top-sm empty-state">
                     <h3>No active notices at the moment</h3>
                     <p class="muted-copy">Official guild circulars, news, and upcoming trade events will appear here when published by the Secretariat.</p>
                 </div>
             <?php else: ?>
-                <div class="updates-grid spaced-top-sm">
-                    <?php foreach (array_slice($homeUpdates, 0, 4) as $upd): ?>
-                        <?php renderUpdateCard($upd, $siteRoot); ?>
-                    <?php endforeach; ?>
+                <div class="updates-slider" data-updates-slider>
+                    <div class="updates-slider-track" data-slider-track>
+                        <?php foreach ($homeUpdates as $upd): ?>
+                            <?php renderUpdateCard($upd, $siteRoot, false, true); ?>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
+                <div class="slider-dots" data-slider-dots aria-label="Slide indicators"></div>
                 <div class="card spaced-top-sm empty-state" data-updates-empty hidden>
                     <h3>No updates in this category yet</h3>
                     <p class="muted-copy">Check back soon or view all guild updates.</p>
@@ -747,7 +861,7 @@ if ($page === 'admin') {
 
 <?php break; case 'directory': ?>
     <?php
-    $directoryEntries = ttigBuildPublicDirectory($founders);
+    $directoryEntries = ttigBuildPublicDirectory($founders, $siteRoot);
     $dirQuery = trim((string) ($_GET['q'] ?? ''));
     $dirCategory = trim((string) ($_GET['category'] ?? 'All'));
     if ($dirCategory !== 'All' && !in_array($dirCategory, $directoryCategories, true)) {
@@ -861,19 +975,41 @@ if ($page === 'admin') {
                     ?>
                     <?php
                     $isFounding = str_contains(strtolower((string) ($entry['badge'] ?? '')), 'founding');
+                    $logoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['logo'] ?? ''));
+                    $photoSrc = ttigPublicMediaUrl($siteRoot, (string) ($entry['photo'] ?? ''));
+                    $aboutText = trim((string) ($entry['about_company'] ?? ''));
                     ?>
                     <article class="card member-card<?= $isFounding ? ' is-founding' : '' ?>" data-reveal data-directory-card data-category="<?= h($entry['category']) ?>" data-search="<?= h($searchBlob) ?>"<?= $matchesServerFilter ? '' : ' hidden' ?>>
-                        <div class="member-badges">
-                            <span class="member-cat-pill"><?= h($entry['category']) ?></span>
-                            <?php if ($entry['badge'] !== ''): ?>
-                                <span class="member-role-pill"><?= h($entry['badge']) ?></span>
-                            <?php endif; ?>
-                            <?php if ($entry['dot_approved'] === 'Yes'): ?>
-                                <span class="member-dot-pill">DoT Approved</span>
+                        <div class="member-profile-head">
+                            <div class="member-logo-box">
+                                <?php if ($logoSrc !== ''): ?>
+                                    <img src="<?= h($logoSrc) ?>" alt="<?= h($entry['firm_name']) ?> Logo" loading="lazy">
+                                <?php else: ?>
+                                    <span><?= h(ttigFirmInitials((string) $entry['firm_name'])) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="member-head-main">
+                                <div class="member-badges">
+                                    <span class="member-cat-pill"><?= h($entry['category']) ?></span>
+                                    <?php if ($entry['badge'] !== ''): ?>
+                                        <span class="member-role-pill"><?= h($entry['badge']) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($entry['dot_approved'] === 'Yes'): ?>
+                                        <span class="member-dot-pill">DoT Approved</span>
+                                    <?php endif; ?>
+                                </div>
+                                <h3><?= h($entry['firm_name']) ?></h3>
+                            </div>
+                            <?php if ($photoSrc !== ''): ?>
+                                <div class="member-avatar-box">
+                                    <img src="<?= h($photoSrc) ?>" alt="<?= h($entry['representative'] !== '' ? $entry['representative'] : $entry['firm_name']) ?>" loading="lazy">
+                                </div>
                             <?php endif; ?>
                         </div>
 
-                        <h3><?= h($entry['firm_name']) ?></h3>
+                        <?php if ($aboutText !== ''): ?>
+                            <p class="member-about"><?= nl2br(h($aboutText)) ?></p>
+                        <?php endif; ?>
 
                         <?php if ($entry['membership_no'] !== '' || $entry['member_since'] !== ''): ?>
                             <p class="member-id-line">
@@ -1026,6 +1162,112 @@ if ($page === 'admin') {
             </div>
         <?php endif; ?>
     </div>
+
+<?php break; case 'post': ?>
+    <?php
+    $postId = trim((string) ($_GET['id'] ?? ''));
+    $postItem = $postId !== '' ? ttigFindPublicUpdate($postId, $defaultUpdates) : null;
+    if (!$postItem):
+        http_response_code(404);
+        renderPageBanner(
+            '404 · Not Found',
+            'Post not found',
+            'The requested notice, post, or news item is unavailable or has been archived.',
+            $assetBase.'ttig-conference.jpg',
+            '<div class="actions"><a class="button" href="'.h(pageUrl($siteRoot, 'updates')).'">Browse All Updates</a><a class="button secondary" href="'.h($siteRoot).'">Return Home</a></div>'
+        );
+    else:
+        $postType = ttigNormalizeUpdateType((string) ($postItem['type'] ?? 'Notice'));
+        $postThumbRaw = trim((string) ($postItem['thumbnail'] ?? ''));
+        $postPhotosRaw = array_values(array_filter(array_map('strval', (array) ($postItem['photos'] ?? []))));
+        if ($postThumbRaw === '' && !empty($postPhotosRaw[0])) {
+            $postThumbRaw = $postPhotosRaw[0];
+        }
+        $postThumbUrl = $postThumbRaw !== '' ? ttigPublicMediaUrl($siteRoot, $postThumbRaw) : $assetBase.'ttig-conference.jpg';
+        $postBody = trim((string) (($postItem['content'] ?? '') ?: ($postItem['summary'] ?? '')));
+        $postTarget = trim((string) ($postItem['target_page'] ?? ''));
+        $postTargetLabel = trim((string) ($postItem['target_label'] ?? ''));
+        $otherUpdates = array_values(array_filter(
+            ttigGetPublicUpdates($defaultUpdates),
+            static fn (array $u): bool => ($u['id'] ?? '') !== ($postItem['id'] ?? '')
+        ));
+
+        renderPageBanner(
+            $postType.(!empty($postItem['date_label']) ? ' · '.(string) $postItem['date_label'] : ''),
+            (string) ($postItem['title'] ?? ''),
+            (string) ($postItem['venue'] ?? ''),
+            $postThumbUrl,
+            '<div class="actions"><a class="button secondary" href="'.h(pageUrl($siteRoot, 'updates')).'">← All News &amp; Notices</a></div>'
+        );
+        ?>
+        <div class="wrap section">
+            <article class="post-article">
+                <figure class="editorial-frame post-hero-frame" data-reveal>
+                    <img src="<?= h($postThumbUrl) ?>" alt="<?= h((string) ($postItem['title'] ?? '')) ?>">
+                    <?php if (!empty($postItem['venue']) || !empty($postItem['date_label'])): ?>
+                        <figcaption><?= h(implode(' · ', array_filter([(string) ($postItem['date_label'] ?? ''), (string) ($postItem['venue'] ?? '')]))) ?></figcaption>
+                    <?php endif; ?>
+                </figure>
+
+                <div class="post-body" data-reveal style="--d:70ms">
+                    <div class="member-badges">
+                        <span class="update-type-pill update-type-<?= h(strtolower($postType)) ?>"><?= h($postType) ?></span>
+                        <?php if (!empty($postItem['pinned'])): ?>
+                            <span class="member-role-pill">Pinned Circular</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php foreach (preg_split('/\R{2,}/', $postBody) ?: [$postBody] as $para): ?>
+                        <?php if (trim($para) !== ''): ?>
+                            <p><?= nl2br(h(trim($para))) ?></p>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+
+                    <?php if ($postTarget !== ''): ?>
+                        <div class="actions">
+                            <a class="button dark-btn" href="<?= h(pageUrl($siteRoot, $postTarget)) ?>"><?= h($postTargetLabel !== '' ? $postTargetLabel : 'Learn More') ?> →</a>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </article>
+
+            <?php if ($postPhotosRaw): ?>
+                <section class="section-block spaced-top" data-reveal>
+                    <p class="eyebrow">Photo Gallery</p>
+                    <h2>Photographs</h2>
+                    <div class="post-gallery-grid spaced-top-sm">
+                        <?php foreach ($postPhotosRaw as $idx => $rawPhoto): ?>
+                            <?php $photoUrl = ttigPublicMediaUrl($siteRoot, $rawPhoto); ?>
+                            <a class="post-gallery-item" href="<?= h($photoUrl) ?>" data-lightbox-src="<?= h($photoUrl) ?>" data-lightbox-alt="<?= h((string) ($postItem['title'] ?? '')).' — Photo '.($idx + 1) ?>">
+                                <img src="<?= h($photoUrl) ?>" alt="<?= h((string) ($postItem['title'] ?? '')).' — Photo '.($idx + 1) ?>" loading="lazy">
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <?php if ($otherUpdates): ?>
+                <section class="section-block spaced-top">
+                    <div class="section-head" data-reveal>
+                        <div>
+                            <p class="eyebrow">More from TTIG</p>
+                            <h2>Recent Notices &amp; Events</h2>
+                        </div>
+                        <a class="text-link" href="<?= h(pageUrl($siteRoot, 'updates')) ?>">View all →</a>
+                    </div>
+                    <div class="updates-grid">
+                        <?php foreach (array_slice($otherUpdates, 0, 2) as $relUpd): ?>
+                            <?php renderUpdateCard($relUpd, $siteRoot); ?>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
+        </div>
+
+        <dialog class="post-lightbox" data-lightbox>
+            <button class="lightbox-close" type="button" data-lightbox-close aria-label="Close photograph">×</button>
+            <img src="" alt="" data-lightbox-img>
+        </dialog>
+    <?php endif; ?>
 
 <?php break; case 'contact': ?>
     <?php renderPageBanner(
@@ -1352,9 +1594,15 @@ if ($page === 'admin') {
                         </div>
                     </div>
 
+                    <div class="pdf-field">
+                        <label for="about_company"><span class="field-num">·</span> About Company <em>(Short Business Profile for TTIG Membership Directory)</em></label>
+                        <textarea id="about_company" name="about_company" rows="3" placeholder="Brief description of your travel services, destinations, or heritage craft"><?= $old('about_company') ?></textarea>
+                    </div>
+
                     <div class="pdf-upload-box">
-                        <h3>Supporting Document Uploads (Optional Online · PDF / JPG / PNG, max 5 MB each)</h3>
+                        <h3>Supporting Document &amp; Profile Uploads (Optional Online · PDF / JPG / PNG, max 5 MB each)</h3>
                         <div class="field-row">
+                            <label><span>Company Logo (JPG / PNG / WEBP)</span><input type="file" name="doc_company_logo" accept=".jpg,.jpeg,.png,.webp"></label>
                             <label><span>PAN Card Copy</span><input type="file" name="doc_pan" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
                             <label><span>GST Registration Certificate</span><input type="file" name="doc_gst" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
                             <label><span>Company Registration / MOA / Partnership Deed</span><input type="file" name="doc_registration" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>

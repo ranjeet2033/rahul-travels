@@ -248,12 +248,48 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
         $website = trim((string) ($_POST['website'] ?? ''));
         $dotApproved = (($_POST['dot_approved'] ?? 'No') === 'Yes') ? 'Yes' : 'No';
         $badge = trim((string) ($_POST['badge'] ?? ''));
+        $aboutCompany = trim((string) ($_POST['about_company'] ?? ''));
 
         if ($firmName === '') {
             return ['type' => 'error', 'text' => 'Firm / Company Name is required for directory listing.'];
         }
 
         $members = ttigLoadDirectoryMembers();
+        $existingMember = null;
+        if ($memberId !== '') {
+            foreach ($members as $mItem) {
+                if (($mItem['id'] ?? '') === $memberId) {
+                    $existingMember = $mItem;
+                    break;
+                }
+            }
+        }
+
+        $logoPath = (string) ($existingMember['logo'] ?? '');
+        $photoPath = (string) ($existingMember['photo'] ?? '');
+
+        $logoUpload = ttigSavePublicImage($_FILES['company_logo'] ?? null, 'members', 'logo');
+        if (is_array($logoUpload) && isset($logoUpload['error'])) {
+            return ['type' => 'error', 'text' => $logoUpload['error']];
+        }
+        if (is_array($logoUpload) && isset($logoUpload['path'])) {
+            if ($logoPath !== '') {
+                ttigDeletePublicFile($logoPath);
+            }
+            $logoPath = $logoUpload['path'];
+        }
+
+        $photoUpload = ttigSavePublicImage($_FILES['member_photo'] ?? null, 'members', 'photo');
+        if (is_array($photoUpload) && isset($photoUpload['error'])) {
+            return ['type' => 'error', 'text' => $photoUpload['error']];
+        }
+        if (is_array($photoUpload) && isset($photoUpload['path'])) {
+            if ($photoPath !== '') {
+                ttigDeletePublicFile($photoPath);
+            }
+            $photoPath = $photoUpload['path'];
+        }
+
         $entry = [
             'id' => $memberId !== '' ? $memberId : ttigGenerateMemberId($members),
             'firm_name' => $firmName,
@@ -267,6 +303,9 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
             'website' => $website,
             'dot_approved' => $dotApproved,
             'badge' => $badge !== '' ? $badge : 'Guild Member',
+            'about_company' => $aboutCompany,
+            'logo' => $logoPath,
+            'photo' => $photoPath,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
 
@@ -299,8 +338,19 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
     if ($action === 'delete_directory_member') {
         $memberId = trim((string) ($_POST['member_id'] ?? ''));
         $members = ttigLoadDirectoryMembers();
+        $removed = null;
+        foreach ($members as $mItem) {
+            if (($mItem['id'] ?? '') === $memberId) {
+                $removed = $mItem;
+                break;
+            }
+        }
         $filtered = array_values(array_filter($members, static fn (array $m): bool => ($m['id'] ?? '') !== $memberId));
         if (count($filtered) < count($members) && ttigSaveDirectoryMembers($filtered)) {
+            if (is_array($removed)) {
+                ttigDeletePublicFile((string) ($removed['logo'] ?? ''));
+                ttigDeletePublicFile((string) ($removed['photo'] ?? ''));
+            }
             $_SESSION['ttig_admin_flash'] = ['type' => 'ok', 'text' => 'Removed directory member '.$memberId.'.'];
             header('Location: '.$siteRoot.'?page=admin&tab=directory');
             exit;
@@ -315,16 +365,59 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
         $dateLabel = trim((string) ($_POST['date_label'] ?? ''));
         $venue = trim((string) ($_POST['venue'] ?? ''));
         $summary = trim((string) ($_POST['summary'] ?? ''));
+        $content = trim((string) ($_POST['content'] ?? ''));
         $targetPage = trim((string) ($_POST['target_page'] ?? ''));
         $targetLabel = trim((string) ($_POST['target_label'] ?? ''));
         $pinned = isset($_POST['pinned']);
         $published = (($_POST['published'] ?? '1') === '1');
 
         if ($title === '' || $summary === '') {
-            return ['type' => 'error', 'text' => 'Title and Summary are required for a notice, post, news item, or event.'];
+            return ['type' => 'error', 'text' => 'Title and Short Summary are required for a notice, post, news item, or event.'];
         }
 
         $updates = ttigLoadUpdates($defaultUpdates);
+        $existingUpd = null;
+        if ($updId !== '') {
+            foreach ($updates as $uRow) {
+                if (($uRow['id'] ?? '') === $updId) {
+                    $existingUpd = $uRow;
+                    break;
+                }
+            }
+        }
+
+        $thumbPath = (string) ($existingUpd['thumbnail'] ?? '');
+        $thumbUpload = ttigSavePublicImage($_FILES['thumbnail'] ?? null, 'updates', 'thumb');
+        if (is_array($thumbUpload) && isset($thumbUpload['error'])) {
+            return ['type' => 'error', 'text' => $thumbUpload['error']];
+        }
+        if (is_array($thumbUpload) && isset($thumbUpload['path'])) {
+            if ($thumbPath !== '') {
+                ttigDeletePublicFile($thumbPath);
+            }
+            $thumbPath = $thumbUpload['path'];
+        }
+
+        $removePhotos = array_map('strval', (array) ($_POST['remove_photos'] ?? []));
+        $keptPhotos = [];
+        foreach ((array) ($existingUpd['photos'] ?? []) as $oldPhoto) {
+            $oldPhotoStr = (string) $oldPhoto;
+            if (in_array($oldPhotoStr, $removePhotos, true)) {
+                ttigDeletePublicFile($oldPhotoStr);
+            } elseif ($oldPhotoStr !== '') {
+                $keptPhotos[] = $oldPhotoStr;
+            }
+        }
+
+        $batchUpload = ttigSavePublicImageBatch($_FILES['photos'] ?? null, 'updates', 'photo');
+        if (!empty($batchUpload['errors'])) {
+            return ['type' => 'error', 'text' => $batchUpload['errors'][0]];
+        }
+        $allPhotos = array_values(array_unique(array_merge($keptPhotos, $batchUpload['paths'])));
+        if ($thumbPath === '' && !empty($allPhotos)) {
+            $thumbPath = $allPhotos[0];
+        }
+
         $entry = [
             'id' => $updId !== '' ? $updId : ttigGenerateUpdateId($updates),
             'type' => $type,
@@ -332,6 +425,9 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
             'date_label' => $dateLabel !== '' ? $dateLabel : date('d M Y'),
             'venue' => $venue,
             'summary' => $summary,
+            'content' => $content !== '' ? $content : $summary,
+            'thumbnail' => $thumbPath,
+            'photos' => $allPhotos,
             'target_page' => $targetPage,
             'target_label' => $targetLabel,
             'pinned' => $pinned,
@@ -368,8 +464,21 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
     if ($action === 'delete_update') {
         $updId = trim((string) ($_POST['update_id'] ?? ''));
         $updates = ttigLoadUpdates($defaultUpdates);
+        $removedUpd = null;
+        foreach ($updates as $uRow) {
+            if (($uRow['id'] ?? '') === $updId) {
+                $removedUpd = $uRow;
+                break;
+            }
+        }
         $filtered = array_values(array_filter($updates, static fn (array $u): bool => ($u['id'] ?? '') !== $updId));
         if (count($filtered) < count($updates) && ttigSaveUpdates($filtered)) {
+            if (is_array($removedUpd)) {
+                ttigDeletePublicFile((string) ($removedUpd['thumbnail'] ?? ''));
+                foreach ((array) ($removedUpd['photos'] ?? []) as $pPath) {
+                    ttigDeletePublicFile((string) $pPath);
+                }
+            }
             $_SESSION['ttig_admin_flash'] = ['type' => 'ok', 'text' => 'Deleted update '.$updId.'.'];
             header('Location: '.$siteRoot.'?page=admin&tab=updates');
             exit;
@@ -677,7 +786,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                 </div>
 
                 <aside id="admin-editor">
-                    <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>">
+                    <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>" enctype="multipart/form-data">
                         <p class="eyebrow"><?= $editUpd ? 'Edit Update' : 'Publish Update' ?></p>
                         <h2><?= $editUpd ? 'Update Notice / Event' : 'Add Notice, News or Event' ?></h2>
                         <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
@@ -710,9 +819,43 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                         </label>
 
                         <label>
-                            <span>Details / Message *</span>
-                            <textarea name="summary" rows="4" required placeholder="Write the circular, news update, post, or event details..."><?= h((string) ($editUpd['summary'] ?? '')) ?></textarea>
+                            <span>Short Summary (Home Slider &amp; Card Excerpt) *</span>
+                            <textarea name="summary" rows="3" required placeholder="Brief 1-2 sentence summary shown on Home slider and cards..."><?= h((string) ($editUpd['summary'] ?? '')) ?></textarea>
                         </label>
+
+                        <label>
+                            <span>Full Post Content (Displayed on Complete Post Page)</span>
+                            <textarea name="content" rows="5" placeholder="Write the complete notice, article, or event report..."><?= h((string) ($editUpd['content'] ?? '')) ?></textarea>
+                        </label>
+
+                        <label>
+                            <span>Thumbnail Picture (JPG / PNG / WEBP)</span>
+                            <input type="file" name="thumbnail" accept=".jpg,.jpeg,.png,.webp">
+                        </label>
+                        <?php if (!empty($editUpd['thumbnail'])): ?>
+                            <div class="admin-thumb-preview">
+                                <img src="<?= h($siteRoot.ltrim((string) $editUpd['thumbnail'], '/')) ?>" alt="Current thumbnail">
+                                <small>Current thumbnail (upload a new image to replace)</small>
+                            </div>
+                        <?php endif; ?>
+
+                        <label>
+                            <span>Post Photographs Gallery (Multiple JPG / PNG / WEBP)</span>
+                            <input type="file" name="photos[]" accept=".jpg,.jpeg,.png,.webp" multiple>
+                        </label>
+                        <?php if (!empty($editUpd['photos'])): ?>
+                            <div class="admin-gallery-manage">
+                                <small>Existing photographs (tick to remove):</small>
+                                <div class="admin-gallery-thumbs">
+                                    <?php foreach ((array) $editUpd['photos'] as $pItem): ?>
+                                        <label class="admin-gallery-thumb">
+                                            <img src="<?= h($siteRoot.ltrim((string) $pItem, '/')) ?>" alt="Post photograph">
+                                            <span><input type="checkbox" name="remove_photos[]" value="<?= h((string) $pItem) ?>"> Remove</span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
 
                         <div class="field-row">
                             <label>
@@ -829,7 +972,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                 </div>
 
                 <aside id="admin-editor">
-                    <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>">
+                    <form class="card admin-office-form" method="post" action="<?= h($adminUrl) ?>" enctype="multipart/form-data">
                         <p class="eyebrow"><?= $editMember ? 'Edit Listing' : 'Add Existing Member' ?></p>
                         <h2><?= $editMember ? 'Update Directory Entry' : 'Add to Directory' ?></h2>
                         <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
@@ -848,6 +991,33 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                                     <option value="<?= h($catOpt) ?>"<?= (($editMember['category'] ?? '') === $catOpt) ? ' selected' : '' ?>><?= h($catOpt) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                        </label>
+
+                        <div class="field-row">
+                            <label>
+                                <span>Company Logo (JPG / PNG / WEBP)</span>
+                                <input type="file" name="company_logo" accept=".jpg,.jpeg,.png,.webp">
+                            </label>
+                            <label>
+                                <span>Member Photo (JPG / PNG / WEBP)</span>
+                                <input type="file" name="member_photo" accept=".jpg,.jpeg,.png,.webp">
+                            </label>
+                        </div>
+                        <?php if (!empty($editMember['logo']) || !empty($editMember['photo'])): ?>
+                            <div class="admin-thumb-preview">
+                                <?php if (!empty($editMember['logo'])): ?>
+                                    <img src="<?= h($siteRoot.ltrim((string) $editMember['logo'], '/')) ?>" alt="Current logo">
+                                <?php endif; ?>
+                                <?php if (!empty($editMember['photo'])): ?>
+                                    <img src="<?= h($siteRoot.ltrim((string) $editMember['photo'], '/')) ?>" alt="Current member photo" style="border-radius:999px;">
+                                <?php endif; ?>
+                                <small>Current logo / photo (upload to replace)</small>
+                            </div>
+                        <?php endif; ?>
+
+                        <label>
+                            <span>About Company (Public Profile Description)</span>
+                            <textarea name="about_company" rows="3" placeholder="Brief overview of services, specialties, and heritage..."><?= h((string) ($editMember['about_company'] ?? '')) ?></textarea>
                         </label>
 
                         <label>

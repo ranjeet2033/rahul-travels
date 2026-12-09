@@ -154,6 +154,7 @@
             if (emptyEl) {
                 emptyEl.hidden = visible > 0;
             }
+            root.dispatchEvent(new CustomEvent('ttig:filtered'));
         };
 
         if (searchInput) {
@@ -209,6 +210,151 @@
         nounSingular: 'update',
         nounPlural: 'updates',
     });
+
+    // Home News Marquee Pause/Resume
+    const marquee = document.querySelector('[data-marquee]');
+    const marqueeToggle = document.querySelector('[data-marquee-toggle]');
+    if (marquee && marqueeToggle) {
+        marqueeToggle.addEventListener('click', () => {
+            const paused = marquee.classList.toggle('is-paused');
+            marqueeToggle.setAttribute('aria-pressed', String(paused));
+            marqueeToggle.textContent = paused ? 'Play' : 'Pause';
+            marqueeToggle.setAttribute('aria-label', paused ? 'Play news ticker' : 'Pause news ticker');
+        });
+    }
+
+    // Home Updates Slider / Carousel
+    const updatesRoot = document.querySelector('[data-updates-root]');
+    const slider = document.querySelector('[data-updates-slider]');
+    const track = document.querySelector('[data-slider-track]');
+    const prevBtn = document.querySelector('[data-slider-prev]');
+    const nextBtn = document.querySelector('[data-slider-next]');
+    const dotsWrap = document.querySelector('[data-slider-dots]');
+    if (updatesRoot && slider && track) {
+        let currentIndex = 0;
+        let autoTimer = null;
+
+        const visibleSlides = () => Array.from(track.querySelectorAll('[data-update-card]')).filter((el) => !el.hidden);
+
+        const stepScroll = (idx) => {
+            const slides = visibleSlides();
+            if (!slides.length) {
+                return;
+            }
+            currentIndex = (idx + slides.length) % slides.length;
+            const target = slides[currentIndex];
+            const left = target.offsetLeft - track.offsetLeft;
+            slider.scrollTo({ left, behavior: prefersReduced ? 'auto' : 'smooth' });
+            updateDots();
+        };
+
+        const updateDots = () => {
+            if (!dotsWrap) {
+                return;
+            }
+            const dots = Array.from(dotsWrap.querySelectorAll('button'));
+            dots.forEach((btn, i) => btn.classList.toggle('is-active', i === currentIndex));
+        };
+
+        const rebuildDots = () => {
+            const slides = visibleSlides();
+            currentIndex = 0;
+            slider.scrollTo({ left: 0, behavior: 'auto' });
+            if (prevBtn) prevBtn.disabled = slides.length <= 1;
+            if (nextBtn) nextBtn.disabled = slides.length <= 1;
+            if (!dotsWrap) {
+                return;
+            }
+            dotsWrap.innerHTML = '';
+            if (slides.length <= 1) {
+                return;
+            }
+            slides.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = idx === 0 ? 'is-active' : '';
+                dot.setAttribute('aria-label', `Go to post ${idx + 1}`);
+                dot.addEventListener('click', () => stepScroll(idx));
+                dotsWrap.appendChild(dot);
+            });
+        };
+
+        const startAuto = () => {
+            if (prefersReduced || autoTimer) {
+                return;
+            }
+            autoTimer = window.setInterval(() => {
+                if (visibleSlides().length > 1) {
+                    stepScroll(currentIndex + 1);
+                }
+            }, 5500);
+        };
+
+        const stopAuto = () => {
+            if (autoTimer) {
+                window.clearInterval(autoTimer);
+                autoTimer = null;
+            }
+        };
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => stepScroll(currentIndex - 1));
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => stepScroll(currentIndex + 1));
+        }
+        slider.addEventListener('mouseenter', stopAuto);
+        slider.addEventListener('mouseleave', startAuto);
+        slider.addEventListener('focusin', stopAuto);
+        slider.addEventListener('focusout', startAuto);
+
+        let scrollTick = null;
+        slider.addEventListener('scroll', () => {
+            window.clearTimeout(scrollTick);
+            scrollTick = window.setTimeout(() => {
+                const slides = visibleSlides();
+                if (!slides.length) return;
+                let closest = 0;
+                let minDist = Infinity;
+                slides.forEach((s, i) => {
+                    const dist = Math.abs((s.offsetLeft - track.offsetLeft) - slider.scrollLeft);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closest = i;
+                    }
+                });
+                currentIndex = closest;
+                updateDots();
+            }, 80);
+        }, { passive: true });
+
+        updatesRoot.addEventListener('ttig:filtered', rebuildDots);
+        rebuildDots();
+        startAuto();
+    }
+
+    // Post Photo Gallery Lightbox
+    const lightbox = document.querySelector('[data-lightbox]');
+    const lightboxImg = document.querySelector('[data-lightbox-img]');
+    const lightboxClose = document.querySelector('[data-lightbox-close]');
+    if (lightbox && lightboxImg && typeof lightbox.showModal === 'function') {
+        document.querySelectorAll('[data-lightbox-src]').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                lightboxImg.src = link.getAttribute('data-lightbox-src') || '';
+                lightboxImg.alt = link.getAttribute('data-lightbox-alt') || '';
+                lightbox.showModal();
+            });
+        });
+        if (lightboxClose) {
+            lightboxClose.addEventListener('click', () => lightbox.close());
+        }
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) {
+                lightbox.close();
+            }
+        });
+    }
 
     // Contact / Enquiry composer (opens pre-filled email or copies enquiry)
     const enquiryForm = document.querySelector('[data-enquiry-form]');

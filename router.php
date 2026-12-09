@@ -7,7 +7,7 @@ if (str_starts_with($path, '/data/')) {
     http_response_code(403);
     exit('Forbidden');
 }
-if ($path === '/index.php' || str_starts_with($path, '/assets/')) {
+if ($path === '/index.php' || str_starts_with($path, '/assets/') || str_starts_with($path, '/uploads/')) {
     return false;
 }
 $_SERVER['SCRIPT_NAME'] = '/index.php';
