@@ -2422,7 +2422,11 @@ a.alpha-pill:hover {
     line-height: 1.75;
     color: var(--ink);
 }
-.post-body p { margin: 0; }
+.post-body p {
+    margin: 0;
+    text-align: justify;
+    text-justify: inter-word;
+}
 .post-gallery-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
