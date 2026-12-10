@@ -236,8 +236,7 @@ if ($page === 'media') {
         http_response_code(404);
         exit('File missing.');
     }
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = (string) $finfo->file($fullPath);
+    $mime = ttigDetectMimeType($fullPath);
     if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
         http_response_code(403);
         exit('Unsupported media.');

@@ -1,1 +1,27 @@
-[]
+[
+    {
+        "id": "MEM-0001",
+        "founder_num": "01",
+        "firm_name": "M/S: Meena Group Travels & Houseboats",
+        "category": "Travel Agents & Tour Operators",
+        "representative": "Mr. Mohammad Akram Khan Siah",
+        "membership_no": "",
+        "member_since": "2013",
+        "location": "Jammu & Kashmir",
+        "phone": "",
+        "email": "",
+        "website": "",
+        "dot_approved": "Yes",
+        "badge": "Founding Chairman / Founding Member (4 Terms)",
+        "about_company": "Founding travel & houseboat enterprise of the Tourist Trade Interest Guild (TTIG), representing Jammu & Kashmir’s organised travel trade since 2013.",
+        "logo": "",
+        "photo": "uploads/leadership/leader_siah.jpg",
+        "rental_year": "2026–27",
+        "rental_status": "Paid",
+        "rental_paid": "5000",
+        "rental_outstanding": "0",
+        "rental_last_paid_on": "",
+        "rental_remarks": "",
+        "updated_at": "2026-12-10 18:36:46"
+    }
+]

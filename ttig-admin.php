@@ -45,8 +45,10 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
             http_response_code(404);
             exit('Document not found.');
         }
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = (string) $finfo->file($fullPath);
+        $mime = ttigDetectMimeType($fullPath);
+        if ($mime === '') {
+            $mime = 'application/octet-stream';
+        }
         header('Content-Type: '.$mime);
         header('Content-Disposition: attachment; filename="'.basename($fullPath).'"');
         header('Content-Length: '.(string) filesize($fullPath));

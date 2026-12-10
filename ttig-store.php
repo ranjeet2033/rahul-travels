@@ -9,6 +9,78 @@ const TTIG_UPLOAD_DIR = __DIR__.'/data/uploads';
 const TTIG_PUBLIC_UPLOAD_DIR = __DIR__.'/uploads';
 const TTIG_ADMIN_CONFIG = __DIR__.'/data/admin-config.php';
 
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
+if (!function_exists('str_contains')) {
+    function str_contains(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strpos($haystack, $needle) !== false;
+    }
+}
+
+if (!function_exists('str_ends_with')) {
+    function str_ends_with(string $haystack, string $needle): bool
+    {
+        if ($needle === '') {
+            return true;
+        }
+        $len = strlen($needle);
+        return strlen($haystack) >= $len && substr($haystack, -$len) === $needle;
+    }
+}
+
+/**
+ * Detect a file's MIME type safely even if the PHP fileinfo extension is disabled.
+ */
+function ttigDetectMimeType(string $filePath): string
+{
+    if (!is_file($filePath)) {
+        return '';
+    }
+    if (class_exists('finfo')) {
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($filePath);
+        if (is_string($mime) && $mime !== '') {
+            return $mime;
+        }
+    }
+    if (function_exists('mime_content_type')) {
+        $mime = @mime_content_type($filePath);
+        if (is_string($mime) && $mime !== '') {
+            return $mime;
+        }
+    }
+    $fp = @fopen($filePath, 'rb');
+    if ($fp !== false) {
+        $head = (string) @fread($fp, 12);
+        fclose($fp);
+        if (strncmp($head, '%PDF-', 5) === 0) {
+            return 'application/pdf';
+        }
+        if (strncmp($head, "\xFF\xD8\xFF", 3) === 0) {
+            return 'image/jpeg';
+        }
+        if (strncmp($head, "\x89PNG\r\n\x1A\n", 8) === 0) {
+            return 'image/png';
+        }
+        if (strlen($head) >= 12 && strncmp($head, 'RIFF', 4) === 0 && substr($head, 8, 4) === 'WEBP') {
+            return 'image/webp';
+        }
+    }
+    if (function_exists('getimagesize')) {
+        $info = @getimagesize($filePath);
+        if (is_array($info) && !empty($info['mime'])) {
+            return (string) $info['mime'];
+        }
+    }
+    return '';
+}
+
 function ttigEnsureSession(): void
 {
     if (session_status() === PHP_SESSION_NONE) {
@@ -262,8 +334,7 @@ function ttigSavePublicImage(?array $file, string $folder, string $prefix): ?arr
         'image/png' => 'png',
         'image/webp' => 'webp',
     ];
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = (string) $finfo->file((string) $file['tmp_name']);
+    $mime = ttigDetectMimeType((string) $file['tmp_name']);
     if (!isset($allowedMime[$mime])) {
         return ['error' => $prefix.' must be a JPG, PNG, or WEBP image.'];
     }
@@ -627,8 +698,7 @@ function ttigSaveUploadedDoc(?array $file, string $refId, string $slot): ?array
         'image/png' => 'png',
         'image/webp' => 'webp',
     ];
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = (string) $finfo->file((string) $file['tmp_name']);
+    $mime = ttigDetectMimeType((string) $file['tmp_name']);
     if (!isset($allowedMime[$mime])) {
         return ['error' => $slot.' must be a PDF, JPG, PNG, or WEBP file.'];
     }
