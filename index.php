@@ -252,7 +252,7 @@ if ($page === 'media') {
 $adminFlash = ['type' => '', 'text' => ''];
 $applyResult = null;
 if ($page === 'admin') {
-    $adminFlash = ttigHandleAdminEarlyActions($siteRoot, $defaultUpdates, $leadership);
+    $adminFlash = ttigHandleAdminEarlyActions($siteRoot, $defaultUpdates, $leadership, $founders);
 } elseif ($page === 'apply') {
     ttigEnsureSession();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

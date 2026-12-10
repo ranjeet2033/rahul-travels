@@ -405,18 +405,65 @@ function ttigFindPublicMember(array $entries, string $profileId): ?array
     return null;
 }
 
+function ttigNormFirmKey(string $firm): string
+{
+    $clean = strtolower(trim($firm));
+    $clean = (string) preg_replace('/^(m\/s[:.]?\s*)/i', '', $clean);
+    $clean = (string) preg_replace('/\s+/', ' ', $clean);
+    return trim($clean);
+}
+
+function ttigNormPersonKey(string $name): string
+{
+    $clean = strtolower(trim($name));
+    $clean = (string) preg_replace('/\b(lt|late|mr|mrs|ms|dr)\.?\b/i', ' ', $clean);
+    $clean = (string) preg_replace('/\s+/', ' ', $clean);
+    return trim($clean);
+}
+
+function ttigMatchFounderNum(array $record, array $founders): string
+{
+    $explicitNum = trim((string) ($record['founder_num'] ?? ''));
+    $recFirmKey = ttigNormFirmKey((string) ($record['firm_name'] ?? ''));
+    $recRepKey = ttigNormPersonKey((string) ($record['representative'] ?? ''));
+
+    foreach ($founders as $f) {
+        $fNum = trim((string) ($f['num'] ?? ''));
+        if ($explicitNum !== '' && $fNum !== '' && $explicitNum === $fNum) {
+            return $fNum;
+        }
+        $fFirmKey = ttigNormFirmKey((string) ($f['firm'] ?? ''));
+        if ($recFirmKey !== '' && $fFirmKey !== '' && $recFirmKey === $fFirmKey) {
+            return $fNum;
+        }
+        $fRepKey = ttigNormPersonKey((string) ($f['name'] ?? ''));
+        if ($recRepKey !== '' && $fRepKey !== '' && $recRepKey === $fRepKey) {
+            return $fNum;
+        }
+    }
+    return '';
+}
+
 function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): array
 {
     $entries = [];
     $seenFirms = [];
-    $normFirm = static fn (string $name): string => strtolower(trim((string) preg_replace('/\s+/', ' ', $name)));
+    $handledFounders = [];
 
     foreach (ttigLoadDirectoryMembers() as $m) {
         $firm = trim((string) ($m['firm_name'] ?? ''));
         if ($firm === '') {
             continue;
         }
-        $seenFirms[$normFirm($firm)] = true;
+        $firmKey = ttigNormFirmKey($firm);
+        if (isset($seenFirms[$firmKey])) {
+            continue;
+        }
+        $seenFirms[$firmKey] = true;
+        $matchedFounder = ttigMatchFounderNum($m, $founders);
+        if ($matchedFounder !== '') {
+            $handledFounders[$matchedFounder] = true;
+        }
         $meta = ttigDirectoryAlphaMeta($firm);
         $rawId = trim((string) ($m['id'] ?? ''));
         $entries[] = [
@@ -447,10 +494,11 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             continue;
         }
         $firm = trim((string) ($app['firm_name'] ?? ''));
-        if ($firm === '' || isset($seenFirms[$normFirm($firm)])) {
+        $firmKey = ttigNormFirmKey($firm);
+        if ($firm === '' || isset($seenFirms[$firmKey])) {
             continue;
         }
-        $seenFirms[$normFirm($firm)] = true;
+        $seenFirms[$firmKey] = true;
         $reps = [];
         foreach ((array) ($app['representatives'] ?? []) as $rep) {
             $rName = trim((string) ($rep['name'] ?? ''));
@@ -500,12 +548,13 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
 
     foreach ($founders as $founder) {
         $firm = trim((string) ($founder['firm'] ?? ''));
-        if ($firm === '' || isset($seenFirms[$normFirm($firm)])) {
+        $fNum = trim((string) ($founder['num'] ?? ''));
+        $firmKey = ttigNormFirmKey($firm);
+        if ($firm === '' || isset($seenFirms[$firmKey]) || ($fNum !== '' && isset($handledFounders[$fNum]))) {
             continue;
         }
-        $seenFirms[$normFirm($firm)] = true;
+        $seenFirms[$firmKey] = true;
         $meta = ttigDirectoryAlphaMeta($firm);
-        $fNum = trim((string) ($founder['num'] ?? ''));
         $entries[] = [
             'profile_id' => $fNum !== '' ? 'founder-'.$fNum : 'founder-'.substr(md5($firm), 0, 8),
             'firm_name' => $firm,

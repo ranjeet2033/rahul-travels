@@ -24,7 +24,7 @@ function ttigDeleteDirectory(string $dir): void
     @rmdir($dir);
 }
 
-function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [], array $defaultLeadership = []): array
+function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [], array $defaultLeadership = [], array $founders = []): array
 {
     ttigEnsureSession();
     $flash = ['type' => '', 'text' => ''];
@@ -243,6 +243,8 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
 
     if ($action === 'save_directory_member') {
         $memberId = trim((string) ($_POST['member_id'] ?? ''));
+        $founderNum = trim((string) ($_POST['founder_num'] ?? ''));
+        $defaultPhoto = trim((string) ($_POST['default_photo'] ?? ''));
         $firmName = trim((string) ($_POST['firm_name'] ?? ''));
         $category = ttigNormalizeDirectoryCategory((string) ($_POST['category'] ?? ''));
         $representative = trim((string) ($_POST['representative'] ?? ''));
@@ -276,16 +278,37 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
                 }
             }
         }
+        if ($founderNum === '') {
+            $founderNum = ttigMatchFounderNum(['firm_name' => $firmName, 'representative' => $representative], $founders);
+        }
+        if ($existingMember === null) {
+            $firmKey = ttigNormFirmKey($firmName);
+            foreach ($members as $mItem) {
+                if (($founderNum !== '' && ttigMatchFounderNum($mItem, $founders) === $founderNum)
+                    || ($firmKey !== '' && ttigNormFirmKey((string) ($mItem['firm_name'] ?? '')) === $firmKey)) {
+                    $existingMember = $mItem;
+                    $memberId = (string) ($mItem['id'] ?? '');
+                    break;
+                }
+            }
+        }
 
         $logoPath = (string) ($existingMember['logo'] ?? '');
         $photoPath = (string) ($existingMember['photo'] ?? '');
+        if ($photoPath === '' && $defaultPhoto !== '' && str_starts_with($defaultPhoto, 'uploads/leadership/')) {
+            $photoPath = $defaultPhoto;
+        }
 
         if (isset($_POST['remove_logo']) && $logoPath !== '') {
-            ttigDeletePublicFile($logoPath);
+            if (str_starts_with($logoPath, 'uploads/members/')) {
+                ttigDeletePublicFile($logoPath);
+            }
             $logoPath = '';
         }
         if (isset($_POST['remove_photo']) && $photoPath !== '') {
-            ttigDeletePublicFile($photoPath);
+            if (str_starts_with($photoPath, 'uploads/members/')) {
+                ttigDeletePublicFile($photoPath);
+            }
             $photoPath = '';
         }
 
@@ -294,7 +317,7 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
             return ['type' => 'error', 'text' => $logoUpload['error']];
         }
         if (is_array($logoUpload) && isset($logoUpload['path'])) {
-            if ($logoPath !== '') {
+            if ($logoPath !== '' && str_starts_with($logoPath, 'uploads/members/')) {
                 ttigDeletePublicFile($logoPath);
             }
             $logoPath = $logoUpload['path'];
@@ -305,7 +328,7 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
             return ['type' => 'error', 'text' => $photoUpload['error']];
         }
         if (is_array($photoUpload) && isset($photoUpload['path'])) {
-            if ($photoPath !== '') {
+            if ($photoPath !== '' && str_starts_with($photoPath, 'uploads/members/')) {
                 ttigDeletePublicFile($photoPath);
             }
             $photoPath = $photoUpload['path'];
@@ -313,6 +336,7 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
 
         $entry = [
             'id' => $memberId !== '' ? $memberId : ttigGenerateMemberId($members),
+            'founder_num' => $founderNum,
             'firm_name' => $firmName,
             'category' => $category,
             'representative' => $representative,
@@ -375,8 +399,14 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
         $filtered = array_values(array_filter($members, static fn (array $m): bool => ($m['id'] ?? '') !== $memberId));
         if (count($filtered) < count($members) && ttigSaveDirectoryMembers($filtered)) {
             if (is_array($removed)) {
-                ttigDeletePublicFile((string) ($removed['logo'] ?? ''));
-                ttigDeletePublicFile((string) ($removed['photo'] ?? ''));
+                $remLogo = (string) ($removed['logo'] ?? '');
+                $remPhoto = (string) ($removed['photo'] ?? '');
+                if (str_starts_with($remLogo, 'uploads/members/')) {
+                    ttigDeletePublicFile($remLogo);
+                }
+                if (str_starts_with($remPhoto, 'uploads/members/')) {
+                    ttigDeletePublicFile($remPhoto);
+                }
             }
             $_SESSION['ttig_admin_flash'] = ['type' => 'ok', 'text' => 'Removed directory member '.$memberId.'.'];
             header('Location: '.$siteRoot.'?page=admin&tab=directory');
@@ -1055,40 +1085,52 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                 $fIdx = (int) $_GET['prefill_founder'];
                 if (isset($founders[$fIdx])) {
                     $fRow = $founders[$fIdx];
-                    $editMember = [
-                        'id' => '',
-                        'firm_name' => (string) ($fRow['firm'] ?? ''),
-                        'category' => 'Travel Agents & Tour Operators',
-                        'representative' => (string) ($fRow['name'] ?? ''),
-                        'membership_no' => '',
-                        'member_since' => '2013',
-                        'location' => 'Jammu & Kashmir',
-                        'phone' => '',
-                        'email' => '',
-                        'website' => '',
-                        'dot_approved' => 'Yes',
-                        'badge' => (string) ($fRow['role'] ?? 'Founding Member'),
-                        'about_company' => (string) ($fRow['about_company'] ?? ''),
-                        'rental_year' => date('Y').'–'.substr((string) ((int) date('Y') + 1), -2),
-                        'rental_status' => 'Paid',
-                        'rental_paid' => '5000',
-                        'rental_outstanding' => '0',
-                        'rental_last_paid_on' => '',
-                        'rental_remarks' => '',
-                    ];
+                    $targetFounderNum = (string) ($fRow['num'] ?? '');
+                    foreach ($dirMembers as $dm) {
+                        if ($targetFounderNum !== '' && ttigMatchFounderNum($dm, $founders) === $targetFounderNum) {
+                            $editMember = $dm;
+                            break;
+                        }
+                    }
+                    if (!$editMember) {
+                        $editMember = [
+                            'id' => '',
+                            'founder_num' => $targetFounderNum,
+                            'firm_name' => (string) ($fRow['firm'] ?? ''),
+                            'category' => 'Travel Agents & Tour Operators',
+                            'representative' => (string) ($fRow['name'] ?? ''),
+                            'membership_no' => '',
+                            'member_since' => '2013',
+                            'location' => 'Jammu & Kashmir',
+                            'phone' => '',
+                            'email' => '',
+                            'website' => '',
+                            'dot_approved' => 'Yes',
+                            'badge' => (string) ($fRow['role'] ?? 'Founding Member'),
+                            'about_company' => (string) ($fRow['about_company'] ?? ''),
+                            'logo' => (string) ($fRow['logo'] ?? ''),
+                            'photo' => (string) ($fRow['photo'] ?? ''),
+                            'rental_year' => date('Y').'–'.substr((string) ((int) date('Y') + 1), -2),
+                            'rental_status' => 'Paid',
+                            'rental_paid' => '5000',
+                            'rental_outstanding' => '0',
+                            'rental_last_paid_on' => '',
+                            'rental_remarks' => '',
+                        ];
+                    }
                 }
             }
-            $customFirmMap = [];
+            $handledFounderNums = [];
             foreach ($dirMembers as $dm) {
-                $norm = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) ($dm['firm_name'] ?? ''))));
-                if ($norm !== '') {
-                    $customFirmMap[$norm] = true;
+                $fMatch = ttigMatchFounderNum($dm, $founders);
+                if ($fMatch !== '') {
+                    $handledFounderNums[$fMatch] = true;
                 }
             }
             $pendingFounders = [];
             foreach ($founders as $fIdx => $fRow) {
-                $norm = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) ($fRow['firm'] ?? ''))));
-                if ($norm !== '' && !isset($customFirmMap[$norm])) {
+                $fNum = trim((string) ($fRow['num'] ?? ''));
+                if ($fNum !== '' && !isset($handledFounderNums[$fNum])) {
                     $pendingFounders[$fIdx] = $fRow;
                 }
             }
@@ -1178,6 +1220,8 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                         <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
                         <input type="hidden" name="admin_action" value="save_directory_member">
                         <input type="hidden" name="member_id" value="<?= h((string) ($editMember['id'] ?? '')) ?>">
+                        <input type="hidden" name="founder_num" value="<?= h((string) ($editMember['founder_num'] ?? '')) ?>">
+                        <input type="hidden" name="default_photo" value="<?= h((string) ($editMember['photo'] ?? '')) ?>">
 
                         <label>
                             <span>Firm / Company Name *</span>
