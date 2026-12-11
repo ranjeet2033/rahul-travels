@@ -318,6 +318,66 @@ function ttigFindPublicUpdate(string $id, array $defaults = []): ?array
     return null;
 }
 
+/**
+ * Resolve a valid YYYY-MM-DD calendar date from an update's explicit event_date or dated label.
+ */
+function ttigResolveEventDate(array $item): string
+{
+    $explicit = trim((string) ($item['event_date'] ?? ''));
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $explicit, $m)) {
+        if (checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return $explicit;
+        }
+    }
+    $label = trim((string) ($item['date_label'] ?? ''));
+    if ($label !== '' && preg_match('/\b\d{4}\b/', $label) && preg_match('/\b\d{1,2}\b/', $label)) {
+        $ts = strtotime($label);
+        if ($ts !== false) {
+            return date('Y-m-d', $ts);
+        }
+    }
+    return '';
+}
+
+/**
+ * Build normalized chronological calendar event entries from published updates.
+ */
+function ttigBuildCalendarEvents(array $updates, string $siteRoot = '/'): array
+{
+    $events = [];
+    foreach ($updates as $item) {
+        if (($item['published'] ?? true) === false) {
+            continue;
+        }
+        $eventDate = ttigResolveEventDate($item);
+        if ($eventDate === '') {
+            continue;
+        }
+        $ts = strtotime($eventDate);
+        if ($ts === false) {
+            continue;
+        }
+        $id = trim((string) ($item['id'] ?? ''));
+        $type = ttigNormalizeUpdateType((string) ($item['type'] ?? 'Event'));
+        $events[] = [
+            'id' => $id,
+            'type' => $type,
+            'title' => trim((string) ($item['title'] ?? '')),
+            'event_date' => $eventDate,
+            'date_label' => trim((string) ($item['date_label'] ?? '')) ?: date('d M Y', $ts),
+            'venue' => trim((string) ($item['venue'] ?? '')),
+            'summary' => mb_strimwidth(trim((string) ($item['summary'] ?? '')), 0, 145, '…'),
+            'url' => $siteRoot.'?page=post&id='.rawurlencode($id),
+            'day' => (int) date('j', $ts),
+            'month_short' => date('M', $ts),
+            'month_year' => date('F Y', $ts),
+            'full_date' => date('D, d M Y', $ts),
+        ];
+    }
+    usort($events, static fn (array $a, array $b): int => strcmp($a['event_date'], $b['event_date']));
+    return $events;
+}
+
 function ttigSavePublicImage(?array $file, string $folder, string $prefix): ?array
 {
     if (!$file || !isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE) {
@@ -634,7 +694,7 @@ function ttigBuildPublicDirectory(array $founders, string $siteRoot = '/'): arra
             'category' => 'Travel Agents & Tour Operators',
             'representative' => trim((string) ($founder['name'] ?? '')),
             'membership_no' => '',
-            'member_since' => '2013',
+            'member_since' => '2012',
             'location' => 'Jammu & Kashmir',
             'phone' => '',
             'email' => '',

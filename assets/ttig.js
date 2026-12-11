@@ -378,6 +378,260 @@
         });
     }
 
+    // Interactive Guild Event Calendar Widget
+    const MONTHS = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    document.querySelectorAll('[data-event-calendar]').forEach((calRoot) => {
+        const dataEl = calRoot.querySelector('[data-ecal-data]');
+        const daysEl = calRoot.querySelector('[data-ecal-days]');
+        const monthTitleEl = calRoot.querySelector('[data-ecal-month-title]');
+        const agendaEl = calRoot.querySelector('[data-ecal-agenda]');
+        const agendaTitleEl = calRoot.querySelector('[data-ecal-agenda-title]');
+        const agendaSubEl = calRoot.querySelector('[data-ecal-agenda-sub]');
+        const showAllBtn = calRoot.querySelector('[data-ecal-show-all]');
+        const prevMonthBtn = calRoot.querySelector('[data-ecal-prev]');
+        const nextMonthBtn = calRoot.querySelector('[data-ecal-next]');
+        const todayBtn = calRoot.querySelector('[data-ecal-today]');
+        if (!dataEl || !daysEl || !monthTitleEl || !agendaEl) {
+            return;
+        }
+
+        let events = [];
+        try {
+            events = JSON.parse(dataEl.textContent || '[]');
+            if (!Array.isArray(events)) events = [];
+        } catch {
+            events = [];
+        }
+
+        const todayStr = calRoot.getAttribute('data-today') || '';
+        const initYear = Number(calRoot.getAttribute('data-init-year')) || new Date().getFullYear();
+        const initMonth = (Number(calRoot.getAttribute('data-init-month')) || (new Date().getMonth() + 1)) - 1;
+        let viewYear = initYear;
+        let viewMonth = initMonth;
+        let selectedDate = null;
+        let filterByMonth = false;
+
+        const byDate = new Map();
+        events.forEach((ev) => {
+            if (!ev || !ev.event_date) return;
+            if (!byDate.has(ev.event_date)) {
+                byDate.set(ev.event_date, []);
+            }
+            byDate.get(ev.event_date).push(ev);
+        });
+
+        const buildAgendaItem = (ev) => {
+            const art = document.createElement('article');
+            art.className = 'ecal-item';
+
+            const badge = document.createElement('div');
+            badge.className = 'ecal-date-badge';
+            const dayStrong = document.createElement('strong');
+            dayStrong.textContent = pad2(Number(ev.day) || 1);
+            const monthSpan = document.createElement('span');
+            monthSpan.textContent = ev.month_short || '';
+            badge.append(dayStrong, monthSpan);
+
+            const body = document.createElement('div');
+            body.className = 'ecal-item-body';
+
+            const meta = document.createElement('div');
+            meta.className = 'ecal-item-meta';
+            const typeSlug = String(ev.type || 'Event').toLowerCase().replace(/[^a-z0-9-]/g, '');
+            const pill = document.createElement('span');
+            pill.className = `update-type-pill update-type-${typeSlug}`;
+            pill.textContent = ev.type || 'Event';
+            const dateSmall = document.createElement('small');
+            dateSmall.textContent = ev.full_date || ev.date_label || ev.event_date || '';
+            meta.append(pill, dateSmall);
+
+            const h4 = document.createElement('h4');
+            const titleLink = document.createElement('a');
+            titleLink.href = ev.url || '#';
+            titleLink.textContent = ev.title || '';
+            h4.appendChild(titleLink);
+            body.append(meta, h4);
+
+            if (ev.venue) {
+                const venueP = document.createElement('p');
+                venueP.className = 'ecal-venue';
+                venueP.textContent = ev.venue;
+                body.appendChild(venueP);
+            }
+            if (ev.summary) {
+                const sumP = document.createElement('p');
+                sumP.className = 'ecal-summary';
+                sumP.textContent = ev.summary;
+                body.appendChild(sumP);
+            }
+
+            const readLink = document.createElement('a');
+            readLink.className = 'text-link ecal-link';
+            readLink.href = ev.url || '#';
+            readLink.textContent = 'Event Details →';
+            body.appendChild(readLink);
+
+            art.append(badge, body);
+            return art;
+        };
+
+        const renderAgenda = () => {
+            const monthPrefix = `${viewYear}-${pad2(viewMonth + 1)}-`;
+            let list = events;
+            if (selectedDate) {
+                list = byDate.get(selectedDate) || [];
+                const parsed = new Date(`${selectedDate}T00:00:00`);
+                const pretty = Number.isNaN(parsed.getTime())
+                    ? selectedDate
+                    : parsed.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+                if (agendaTitleEl) agendaTitleEl.textContent = `Events on ${pretty}`;
+                if (agendaSubEl) {
+                    agendaSubEl.textContent = list.length
+                        ? `${list.length} scheduled guild event${list.length === 1 ? '' : 's'} on this date.`
+                        : 'No guild events scheduled on this date.';
+                }
+                if (showAllBtn) showAllBtn.hidden = false;
+            } else if (filterByMonth) {
+                list = events.filter((ev) => String(ev.event_date || '').startsWith(monthPrefix));
+                if (agendaTitleEl) agendaTitleEl.textContent = `Events in ${MONTHS[viewMonth]} ${viewYear}`;
+                if (agendaSubEl) {
+                    agendaSubEl.textContent = list.length
+                        ? `${list.length} event${list.length === 1 ? '' : 's'} in ${MONTHS[viewMonth]} ${viewYear}.`
+                        : `No events scheduled for ${MONTHS[viewMonth]} ${viewYear}.`;
+                }
+                if (showAllBtn) showAllBtn.hidden = false;
+            } else {
+                if (agendaTitleEl) agendaTitleEl.textContent = 'Upcoming & Scheduled Events';
+                if (agendaSubEl) agendaSubEl.textContent = 'Click any highlighted date on the calendar to filter events.';
+                if (showAllBtn) showAllBtn.hidden = true;
+            }
+
+            agendaEl.innerHTML = '';
+            if (!list.length) {
+                const empty = document.createElement('div');
+                empty.className = 'ecal-empty';
+                const strong = document.createElement('strong');
+                strong.textContent = selectedDate || filterByMonth ? 'No events on this selection' : 'No events scheduled yet';
+                const p = document.createElement('p');
+                p.textContent = selectedDate || filterByMonth
+                    ? 'Select another highlighted date on the calendar or click "Show All Events" to view the full schedule.'
+                    : 'Guild General Body meetings, stakeholder workshops, and trade forums added in the Admin Panel with a calendar date will appear here.';
+                empty.append(strong, p);
+                agendaEl.appendChild(empty);
+                return;
+            }
+            list.forEach((ev) => agendaEl.appendChild(buildAgendaItem(ev)));
+        };
+
+        const renderGrid = () => {
+            const label = `${MONTHS[viewMonth]} ${viewYear}`;
+            monthTitleEl.textContent = label;
+            daysEl.setAttribute('aria-label', label);
+            daysEl.innerHTML = '';
+
+            const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+            const daysCount = new Date(viewYear, viewMonth + 1, 0).getDate();
+            const monthPrefix = `${viewYear}-${pad2(viewMonth + 1)}-`;
+
+            for (let i = 0; i < firstWeekday; i++) {
+                const pad = document.createElement('span');
+                pad.className = 'ecal-day is-empty';
+                pad.setAttribute('aria-hidden', 'true');
+                daysEl.appendChild(pad);
+            }
+
+            for (let d = 1; d <= daysCount; d++) {
+                const dateKey = `${monthPrefix}${pad2(d)}`;
+                const dayEvents = byDate.get(dateKey) || [];
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ecal-day';
+                if (dayEvents.length) btn.classList.add('has-event');
+                if (dateKey === todayStr) btn.classList.add('is-today');
+                if (dateKey === selectedDate) btn.classList.add('is-selected');
+                btn.setAttribute('data-ecal-date', dateKey);
+                btn.title = dayEvents.length ? dayEvents.map((e) => e.title).join(' · ') : `${d} ${MONTHS[viewMonth]} ${viewYear}`;
+                btn.setAttribute('aria-label', `${d} ${MONTHS[viewMonth]} ${viewYear}${dayEvents.length ? ` — ${dayEvents.length} event(s)` : ''}`);
+
+                const numSpan = document.createElement('span');
+                numSpan.textContent = String(d);
+                btn.appendChild(numSpan);
+
+                if (dayEvents.length) {
+                    const dot = document.createElement('i');
+                    dot.className = 'ecal-dot';
+                    dot.setAttribute('aria-hidden', 'true');
+                    btn.appendChild(dot);
+                }
+
+                btn.addEventListener('click', () => {
+                    selectedDate = selectedDate === dateKey ? null : dateKey;
+                    filterByMonth = false;
+                    renderGrid();
+                    renderAgenda();
+                });
+
+                daysEl.appendChild(btn);
+            }
+        };
+
+        if (prevMonthBtn) {
+            prevMonthBtn.addEventListener('click', () => {
+                viewMonth -= 1;
+                if (viewMonth < 0) {
+                    viewMonth = 11;
+                    viewYear -= 1;
+                }
+                selectedDate = null;
+                filterByMonth = true;
+                renderGrid();
+                renderAgenda();
+            });
+        }
+
+        if (nextMonthBtn) {
+            nextMonthBtn.addEventListener('click', () => {
+                viewMonth += 1;
+                if (viewMonth > 11) {
+                    viewMonth = 0;
+                    viewYear += 1;
+                }
+                selectedDate = null;
+                filterByMonth = true;
+                renderGrid();
+                renderAgenda();
+            });
+        }
+
+        if (todayBtn) {
+            todayBtn.addEventListener('click', () => {
+                viewYear = initYear;
+                viewMonth = initMonth;
+                selectedDate = null;
+                filterByMonth = false;
+                renderGrid();
+                renderAgenda();
+            });
+        }
+
+        if (showAllBtn) {
+            showAllBtn.addEventListener('click', () => {
+                selectedDate = null;
+                filterByMonth = false;
+                renderGrid();
+                renderAgenda();
+            });
+        }
+
+        renderGrid();
+        renderAgenda();
+    });
+
     // Contact / Enquiry composer (opens pre-filled email or copies enquiry)
     const enquiryForm = document.querySelector('[data-enquiry-form]');
     if (enquiryForm) {

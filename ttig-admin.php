@@ -422,6 +422,19 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
         $type = ttigNormalizeUpdateType((string) ($_POST['type'] ?? 'Notice'));
         $title = trim((string) ($_POST['title'] ?? ''));
         $dateLabel = trim((string) ($_POST['date_label'] ?? ''));
+        $rawEventDate = trim((string) ($_POST['event_date'] ?? ''));
+        $eventDate = '';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $rawEventDate, $edm) && checkdate((int) $edm[2], (int) $edm[3], (int) $edm[1])) {
+            $eventDate = $rawEventDate;
+        } elseif ($type === 'Event' && $dateLabel !== '') {
+            $eventDate = ttigResolveEventDate(['date_label' => $dateLabel]);
+        }
+        if ($dateLabel === '' && $eventDate !== '') {
+            $tsLabel = strtotime($eventDate);
+            if ($tsLabel !== false) {
+                $dateLabel = date('d M Y', $tsLabel);
+            }
+        }
         $venue = trim((string) ($_POST['venue'] ?? ''));
         $summary = trim((string) ($_POST['summary'] ?? ''));
         $content = trim((string) ($_POST['content'] ?? ''));
@@ -482,6 +495,7 @@ function ttigHandleAdminEarlyActions(string $siteRoot, array $defaultUpdates = [
             'type' => $type,
             'title' => $title,
             'date_label' => $dateLabel !== '' ? $dateLabel : date('d M Y'),
+            'event_date' => $eventDate,
             'venue' => $venue,
             'summary' => $summary,
             'content' => $content !== '' ? $content : $summary,
@@ -671,7 +685,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                             <img src="<?= h($assetBase) ?>ttig-logo.jpg" alt="TTIG Crest" width="46" height="42">
                             <span>
                                 <strong>TTIG Secretariat</strong>
-                                <small>Tourist Trade Interest Guild · Est. 2013</small>
+                                <small>Tourist Trade Interest Guild · Est. 2012</small>
                             </span>
                         </a>
                         <div class="admin-auth-copy">
@@ -932,6 +946,10 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                                             <td data-label="Type & Date">
                                                 <span class="update-type-pill update-type-<?= h(strtolower($uType)) ?>"><?= h($uType) ?></span>
                                                 <small><?= h((string) ($uItem['date_label'] ?? '')) ?></small>
+                                                <?php $resolvedCalDate = ttigResolveEventDate($uItem); ?>
+                                                <?php if ($resolvedCalDate !== ''): ?>
+                                                    <small>Calendar: <?= h($resolvedCalDate) ?></small>
+                                                <?php endif; ?>
                                             </td>
                                             <td data-label="Title & Summary">
                                                 <strong><?= h((string) ($uItem['title'] ?? '')) ?></strong>
@@ -984,6 +1002,11 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                                 <input type="text" name="date_label" value="<?= h((string) ($editUpd['date_label'] ?? '')) ?>" placeholder="e.g. 15 Dec 2026">
                             </label>
                         </div>
+
+                        <label>
+                            <span>Event Calendar Date (Optional — pins to Event Calendar Widget)</span>
+                            <input type="date" name="event_date" value="<?= h(is_array($editUpd) ? ttigResolveEventDate($editUpd) : '') ?>">
+                        </label>
 
                         <label>
                             <span>Headline / Title *</span>
@@ -1102,7 +1125,7 @@ function ttigRenderAdminPage(string $siteRoot, string $assetBase, array $flash, 
                             'category' => 'Travel Agents & Tour Operators',
                             'representative' => (string) ($fRow['name'] ?? ''),
                             'membership_no' => '',
-                            'member_since' => '2013',
+                            'member_since' => '2012',
                             'location' => 'Jammu & Kashmir',
                             'phone' => '',
                             'email' => '',

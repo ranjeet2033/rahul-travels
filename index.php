@@ -176,6 +176,138 @@ function renderUpdateCard(array $item, string $siteRoot, bool $hidden = false, b
     <?php
 }
 
+function renderEventCalendarWidget(
+    array $updates,
+    string $siteRoot,
+    string $heading = 'Guild Event Calendar',
+    string $eyebrow = 'Event Calendar Widget · Schedule'
+): void {
+    $events = ttigBuildCalendarEvents($updates, $siteRoot);
+    $todayStr = date('Y-m-d');
+    $initYear = (int) date('Y');
+    $initMonth = (int) date('n');
+    $firstTs = mktime(0, 0, 0, $initMonth, 1, $initYear);
+    $daysInMonth = (int) date('t', $firstTs);
+    $startWeekday = (int) date('w', $firstTs); // 0 = Sun
+    $monthLabel = date('F Y', $firstTs);
+    $monthPrefix = sprintf('%04d-%02d-', $initYear, $initMonth);
+
+    $eventsByDate = [];
+    foreach ($events as $ev) {
+        $d = (string) ($ev['event_date'] ?? '');
+        if ($d !== '') {
+            $eventsByDate[$d][] = $ev;
+        }
+    }
+
+    $eventsJson = json_encode($events, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($eventsJson === false) {
+        $eventsJson = '[]';
+    }
+    ?>
+    <section class="card ecal-widget" data-event-calendar data-today="<?= h($todayStr) ?>" data-init-year="<?= $initYear ?>" data-init-month="<?= $initMonth ?>" aria-label="<?= h($heading) ?>">
+        <script type="application/json" data-ecal-data><?= $eventsJson ?></script>
+        <div class="ecal-head">
+            <div>
+                <p class="eyebrow"><?= h($eyebrow) ?></p>
+                <h3><?= h($heading) ?></h3>
+            </div>
+            <div class="ecal-head-meta">
+                <span class="ecal-count-pill" data-ecal-total-pill><?= count($events) ?> Scheduled Event<?= count($events) === 1 ? '' : 's' ?></span>
+                <a class="text-link" href="<?= h(pageUrl($siteRoot, 'updates').'&type=Event') ?>">All Events →</a>
+            </div>
+        </div>
+
+        <div class="ecal-layout">
+            <div class="ecal-grid-pane">
+                <div class="ecal-nav">
+                    <strong class="ecal-month-title" data-ecal-month-title><?= h($monthLabel) ?></strong>
+                    <div class="ecal-nav-btns">
+                        <button class="ecal-nav-btn" type="button" data-ecal-prev aria-label="Previous month">‹</button>
+                        <button class="ecal-today-btn" type="button" data-ecal-today>Today</button>
+                        <button class="ecal-nav-btn" type="button" data-ecal-next aria-label="Next month">›</button>
+                    </div>
+                </div>
+
+                <div class="ecal-weekdays" aria-hidden="true">
+                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                </div>
+
+                <div class="ecal-days" data-ecal-days role="grid" aria-label="<?= h($monthLabel) ?>">
+                    <?php for ($pad = 0; $pad < $startWeekday; $pad++): ?>
+                        <span class="ecal-day is-empty" aria-hidden="true"></span>
+                    <?php endfor; ?>
+                    <?php for ($day = 1; $day <= $daysInMonth; $day++): ?>
+                        <?php
+                        $dateKey = $monthPrefix.sprintf('%02d', $day);
+                        $dayEvents = $eventsByDate[$dateKey] ?? [];
+                        $hasEvents = count($dayEvents) > 0;
+                        $isToday = $dateKey === $todayStr;
+                        $cls = 'ecal-day'.($hasEvents ? ' has-event' : '').($isToday ? ' is-today' : '');
+                        $titleAttr = $hasEvents ? implode(' · ', array_column($dayEvents, 'title')) : date('d M Y', strtotime($dateKey));
+                        ?>
+                        <button class="<?= h($cls) ?>" type="button" data-ecal-date="<?= h($dateKey) ?>" title="<?= h($titleAttr) ?>" aria-label="<?= h(date('d F Y', strtotime($dateKey)).($hasEvents ? ' — '.count($dayEvents).' event(s)' : '')) ?>">
+                            <span><?= $day ?></span>
+                            <?php if ($hasEvents): ?>
+                                <i class="ecal-dot" aria-hidden="true"></i>
+                            <?php endif; ?>
+                        </button>
+                    <?php endfor; ?>
+                </div>
+
+                <div class="ecal-legend">
+                    <span><i class="ecal-dot-sample is-event"></i> Scheduled Event</span>
+                    <span><i class="ecal-dot-sample is-today"></i> Today</span>
+                    <span><i class="ecal-dot-sample is-selected"></i> Selected Date</span>
+                </div>
+            </div>
+
+            <div class="ecal-agenda-pane">
+                <div class="ecal-agenda-head">
+                    <div>
+                        <strong data-ecal-agenda-title>Upcoming &amp; Scheduled Events</strong>
+                        <small data-ecal-agenda-sub>Click any highlighted date on the calendar to filter events.</small>
+                    </div>
+                    <button class="button outline-dark btn-sm" type="button" data-ecal-show-all hidden>Show All Events</button>
+                </div>
+
+                <div class="ecal-agenda-list" data-ecal-agenda>
+                    <?php if (!$events): ?>
+                        <div class="ecal-empty">
+                            <strong>No events scheduled yet</strong>
+                            <p>Guild General Body meetings, stakeholder workshops, and trade forums added in the Admin Panel with a calendar date will appear here.</p>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($events as $ev): ?>
+                            <article class="ecal-item">
+                                <div class="ecal-date-badge">
+                                    <strong><?= h(sprintf('%02d', (int) $ev['day'])) ?></strong>
+                                    <span><?= h((string) $ev['month_short']) ?></span>
+                                </div>
+                                <div class="ecal-item-body">
+                                    <div class="ecal-item-meta">
+                                        <span class="update-type-pill update-type-<?= h(strtolower((string) $ev['type'])) ?>"><?= h((string) $ev['type']) ?></span>
+                                        <small><?= h((string) $ev['full_date']) ?></small>
+                                    </div>
+                                    <h4><a href="<?= h((string) $ev['url']) ?>"><?= h((string) $ev['title']) ?></a></h4>
+                                    <?php if ($ev['venue'] !== ''): ?>
+                                        <p class="ecal-venue"><?= h((string) $ev['venue']) ?></p>
+                                    <?php endif; ?>
+                                    <?php if ($ev['summary'] !== ''): ?>
+                                        <p class="ecal-summary"><?= h((string) $ev['summary']) ?></p>
+                                    <?php endif; ?>
+                                    <a class="text-link ecal-link" href="<?= h((string) $ev['url']) ?>">Event Details →</a>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </section>
+    <?php
+}
+
 $pageTitles = $nav + [
     'apply' => 'Membership Application Form',
     'admin' => 'Admin Panel',
@@ -287,7 +419,7 @@ if ($page === 'admin') {
     }
     ?>
     <title><?= h($docTitle) ?></title>
-    <meta name="description" content="Tourist Trade Interest Guild (TTIG) represents travel agents, tour operators, hotels, houseboats, and tourism stakeholders across Jammu &amp; Kashmir since 2013.">
+    <meta name="description" content="Tourist Trade Interest Guild (TTIG) represents travel agents, tour operators, hotels, houseboats, and tourism stakeholders across Jammu &amp; Kashmir since 2012.">
     <link rel="icon" href="<?= h($assetBase) ?>ttig-logo.jpg" type="image/jpeg">
     <link rel="stylesheet" href="<?= h($assetBase) ?>ttig.css?v=<?= (int) @filemtime(__DIR__.'/assets/ttig.css') ?>">
     <script src="<?= h($assetBase) ?>ttig.js?v=<?= (int) @filemtime(__DIR__.'/assets/ttig.js') ?>" defer></script>
@@ -434,6 +566,8 @@ if ($page === 'admin') {
                     <a class="button dark-btn" href="<?= h(pageUrl($siteRoot, 'updates')) ?>" data-updates-reset>Show All Updates</a>
                 </div>
             <?php endif; ?>
+
+            <?php renderEventCalendarWidget($homeUpdates, $siteRoot, 'Guild Event Calendar', 'Event Calendar Widget · Schedule'); ?>
         </div>
     </section>
 
@@ -597,7 +731,7 @@ if ($page === 'admin') {
 
 <?php break; case 'about': ?>
     <?php renderPageBanner(
-        'Since 1 April 2013',
+        'Since 1 April 2012',
         'About the Guild',
         'Promoting, protecting, and strengthening the travel and tourism trade across Jammu & Kashmir through collective representation.',
         $assetBase.'ttig-houseboats.jpg'
@@ -607,7 +741,7 @@ if ($page === 'admin') {
         <section class="media-split">
             <figure class="editorial-frame" data-reveal>
                 <img src="<?= h($assetBase) ?>ttig-houseboats.jpg" alt="Carved cedarwood houseboats on Dal Lake in Srinagar" loading="lazy">
-                <figcaption>Founded in Srinagar on 1 April 2013 to unite Kashmir’s travel and hospitality stakeholders.</figcaption>
+                <figcaption>Founded in Srinagar on 1 April 2012 to unite Kashmir’s travel and hospitality stakeholders.</figcaption>
             </figure>
             <div data-reveal style="--d:80ms">
                 <p class="eyebrow">Section 01 · About TTIG</p>
@@ -628,7 +762,7 @@ if ($page === 'admin') {
             <div class="section-head" data-reveal>
                 <div>
                     <p class="eyebrow">Section 02 · History &amp; Foundation</p>
-                    <h2>Founding Members (1 April 2013)</h2>
+                    <h2>Founding Members (1 April 2012)</h2>
                 </div>
                 <p class="section-intro-copy">Recognising the need for a common organisation to protect and advance the interests of the travel trade in Jammu &amp; Kashmir, four industry pioneers established TTIG with a commitment to collective representation and professional integrity.</p>
             </div>
@@ -1348,6 +1482,8 @@ if ($page === 'admin') {
                 </p>
             </div>
         </div>
+
+        <?php renderEventCalendarWidget($allUpdates, $siteRoot, 'Guild Event Calendar', 'Event Calendar Widget · Schedule'); ?>
 
         <?php if (!$allUpdates): ?>
             <div class="card spaced-top-sm empty-state">

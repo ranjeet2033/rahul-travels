@@ -15,7 +15,7 @@ $nav = [
 $siteMeta = [
     'name' => 'TTIG',
     'fullName' => 'Tourist Trade Interest Guild',
-    'established' => '1 April 2013',
+    'established' => '1 April 2012',
     'tagline' => 'Together for Unity · Together for Growth · Together for Tourism',
     'formMotto' => 'One Guild, One Vision, Stronger Tourism Industry',
     'footerLine' => 'Protecting the Travel Trade. Promoting Tourism. Building a Stronger Jammu & Kashmir.',
@@ -31,14 +31,14 @@ $directoryCategories = [
 ];
 
 $highlights = [
-    ['value' => '2013', 'label' => 'Established 1 April 2013 in Srinagar'],
+    ['value' => '2012', 'label' => 'Established 1 April 2012 in Srinagar'],
     ['value' => 'J&K Wide', 'label' => 'Constitutional area of operation'],
     ['value' => '7 Core', 'label' => 'Trade protection & growth objectives'],
     ['value' => '2-Year', 'label' => 'Democratic Managing Committee term'],
 ];
 
 $about = [
-    'Tourist Trade Interest Guild (TTIG) is a travel trade organisation established on 1 April 2013 with the objective of promoting, protecting and strengthening the travel and tourism trade across Jammu & Kashmir.',
+    'Tourist Trade Interest Guild (TTIG) is a travel trade organisation established on 1 April 2012 with the objective of promoting, protecting and strengthening the travel and tourism trade across Jammu & Kashmir.',
     'TTIG provides a common platform for travel agents, tour operators, Hotel & Houseboat Owners, Handicraft & Dryfruit Showroom owners and other professionals engaged in the tourism industry to work collectively towards the growth and development of the sector.',
     'The organisation was formed with a vision to safeguard the interests of the travel trade, promote fair and equitable business practices, encourage professional cooperation and represent the collective concerns of tourism stakeholders.',
     'TTIG believes that a united travel trade is essential for building a strong, responsible and sustainable tourism industry. It operates with an apolitical, secular, non-sectarian and non-regional approach, welcoming cooperation and collective participation in furtherance of its objectives.',
@@ -74,7 +74,7 @@ $founders = [
         'firm' => 'M/S: Meena Group Travels & Houseboats',
         'role' => 'Founding Chairman / Founding Member (4 Terms)',
         'photo' => 'uploads/leadership/leader_siah.jpg',
-        'about_company' => 'Founding travel & houseboat enterprise of the Tourist Trade Interest Guild (TTIG), representing Jammu & Kashmir’s organised travel trade since 2013.',
+        'about_company' => 'Founding travel & houseboat enterprise of the Tourist Trade Interest Guild (TTIG), representing Jammu & Kashmir’s organised travel trade since 2012.',
         'rental_year' => '2026–27',
         'rental_status' => 'Secretariat Ledger',
         'rental_paid' => '',
@@ -86,7 +86,7 @@ $founders = [
         'firm' => 'M/S: Johansen Travel Agency',
         'role' => 'Past Chairman / Founding Member (1 Term)',
         'photo' => 'uploads/leadership/leader_gosani.jpg',
-        'about_company' => 'Founding Jammu & Kashmir travel agency and Past Chairman member supporting ethical inbound operations and guild governance since 2013.',
+        'about_company' => 'Founding Jammu & Kashmir travel agency and Past Chairman member supporting ethical inbound operations and guild governance since 2012.',
         'rental_year' => '2026–27',
         'rental_status' => 'Secretariat Ledger',
         'rental_paid' => '',
@@ -235,7 +235,7 @@ $roadmap = [
 $guildMessage = [
     'Tourism is more than an industry; it is a collective responsibility and an important pillar of the economic development of Jammu & Kashmir.',
     'TTIG believes that the progress of the tourism sector depends on the unity, integrity and active participation of its stakeholders.',
-    'Since its establishment in 2013, the organisation’s fundamental objective has remained to protect the interests of the tourist trade and contribute towards the growth and development of tourism.',
+    'Since its establishment in 2012, the organisation’s fundamental objective has remained to protect the interests of the tourist trade and contribute towards the growth and development of tourism.',
     'With the guidance of its founding members, commitment of its leadership and active participation of its members, TTIG looks forward to building a stronger, more united and professionally empowered tourism fraternity.',
 ];
 
@@ -366,10 +366,11 @@ $defaultUpdates = [
     [
         'id' => 'UPD-0004',
         'type' => 'Event',
-        'title' => 'General Body & Travel Trade Consultation Forums',
-        'date_label' => 'Periodic Guild Forum',
+        'title' => 'General Body & Travel Trade Consultation Forum',
+        'date_label' => date('18 M Y'),
+        'event_date' => date('Y-m-18'),
         'venue' => 'Srinagar · TTIG Secretariat',
-        'summary' => 'Regular general body meetings and industry roundtable discussions addressing seasonal readiness, policy representation, B2B networking, and member welfare.',
+        'summary' => 'General Body consultation bringing together tour operators, hoteliers, houseboat owners, and transport partners on Boulevard Road.',
         'content' => "TTIG convenes periodic General Body and Managing Committee consultation forums in Srinagar bringing together tour operators, hoteliers, houseboat associations, handicraft showrooms, and transport partners.\n\nKey focus areas include seasonal tourism preparedness across Kashmir's valleys, representation before government tourism departments, ethical trade standards, member grievance resolution, and sustainable conservation of Dal Lake and alpine destinations.",
         'thumbnail' => 'assets/ttig-valley.jpg',
         'photos' => ['assets/ttig-valley.jpg', 'assets/ttig-conference.jpg', 'assets/ttig-hospitality.jpg'],
@@ -377,5 +378,37 @@ $defaultUpdates = [
         'published' => true,
         'target_page' => 'activities',
         'target_label' => 'View Guild Work',
+    ],
+    [
+        'id' => 'UPD-0005',
+        'type' => 'Event',
+        'title' => 'Winter Tourism Preparedness & B2B Stakeholders Meet',
+        'date_label' => date('26 M Y'),
+        'event_date' => date('Y-m-26'),
+        'venue' => 'Boulevard Road Conference Hall, Srinagar',
+        'summary' => 'Stakeholder coordination session on winter destination logistics, Gulmarg-Pahalgam connectivity, and member B2B trade networking.',
+        'content' => "The Tourist Trade Interest Guild is hosting a Winter Tourism Preparedness & B2B Stakeholders Meet at Boulevard Road, Srinagar.\n\nAll allotted guild members and allied trade partners are invited to coordinate winter itinerary standards, guest safety advisories, hotel-houseboat tariffs, and direct B2B partnerships.",
+        'thumbnail' => 'assets/ttig-conference.jpg',
+        'photos' => ['assets/ttig-conference.jpg', 'assets/ttig-houseboats.jpg'],
+        'pinned' => false,
+        'published' => true,
+        'target_page' => 'contact',
+        'target_label' => 'Confirm Attendance',
+    ],
+    [
+        'id' => 'UPD-0006',
+        'type' => 'Event',
+        'title' => 'Managing Committee Quarterly Review & New Member Ratification',
+        'date_label' => date('15 M Y', strtotime('first day of next month')),
+        'event_date' => date('Y-m-15', strtotime('first day of next month')),
+        'venue' => 'TTIG Head Office, Boulevard Road, Srinagar',
+        'summary' => 'Scheduled Managing Committee review for scrutinized membership applications, office inspection reports, and trade advocacy priorities.',
+        'content' => "The Managing Committee will convene at the TTIG Head Office, Boulevard Road, Srinagar to review scrutinized membership files, physical office inspection reports, and upcoming national tourism fair representation.\n\nProspective applicants who have completed physical submission may contact the Membership Desk for docket status updates.",
+        'thumbnail' => 'assets/ttig-boulevard.jpg',
+        'photos' => ['assets/ttig-boulevard.jpg', 'assets/ttig-hospitality.jpg'],
+        'pinned' => false,
+        'published' => true,
+        'target_page' => 'membership',
+        'target_label' => 'Membership Process',
     ],
 ];
